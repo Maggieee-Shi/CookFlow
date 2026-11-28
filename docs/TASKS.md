@@ -1,0 +1,122 @@
+# CookFlow — build tasks
+
+One task at a time, in order within each milestone. Each task lists the spec sections to read, the Figma frame (if it has UI), and acceptance criteria. Check a task off only when every criterion passes.
+
+Figma frame links: paste each link into the `Figma:` line before starting a UI task. UI tasks without a link are blocked.
+
+---
+
+## M0 — Setup (Nov 30)
+
+- [ ] **0.1 Apply to Instacart Developer Platform** (Maggie, not Claude Code)
+  - Acceptance: application submitted; note the date here.
+
+- [ ] **0.2 Project skeleton**
+  - Spec: Code structure and interfaces, Tech stack
+  - Create the Xcode project (iOS 27, iPhone, Swift 6 strict concurrency), the four local packages, `Widgets/` target, `Proxy/` folder, `docs/`.
+  - Add a GitHub Actions workflow that builds and runs all package tests on every push.
+  - Acceptance: app launches to an empty screen; `swift test` passes in every package; CI is green.
+
+## M1 — Scheduler engine, no UI (Nov 30 – Dec 6, parallel with Figma)
+
+- [ ] **1.1 Types and validation**
+  - Spec: Multi-dish cooking scheduler, Scheduler API
+  - Implement `SchedulerStep`, `Kitchen`, `ScheduledStep`, `Plan`, `SchedulerError`. Validate input: dependency cycles, missing dependencies, `activeMin > durationMin`, equipment the kitchen lacks.
+  - Acceptance: tests cover each error case.
+
+- [ ] **1.2 Single-dish plan**
+  - Backward planning from `serveAt`; steps respect dependencies.
+  - Acceptance: a 3-step linear recipe ends exactly at `serveAt`; `serveAt == nil` starts at `now`.
+
+- [ ] **1.3 Multi-dish with resources**
+  - Cook's hands = capacity 1 for hands-on time; equipment counts from `Kitchen`; hands-off steps free the cook.
+  - Acceptance: tests for (a) two dishes sharing one burner never overlap on it, (b) hands-on time of two dishes never overlaps, (c) a hands-off simmer lets another dish's prep run in parallel, (d) rice + braise + stir-fry with 2 burners and 1 rice cooker all finish within each dish's `canHoldMin` of `serveAt`.
+
+- [ ] **1.4 Shift when the plan starts in the past**
+  - Acceptance: if the earliest start < `now`, the whole plan moves forward and `serveAt` is reported later.
+
+- [ ] **1.5 Re-plan during cooking**
+  - `replan` keeps finished steps fixed, keeps in-progress steps running, re-plans the rest from `now`.
+  - Acceptance: a step finishing 5 min late pushes dependent steps; finished steps never move.
+
+- [ ] **1.6 Performance**
+  - Acceptance: 4 dishes / 60 steps plans in < 50 ms on device (measured with a test or Instruments).
+
+## M2 — Data, library, editor, meal plan (Dec 7 – 13)
+
+- [ ] **2.1 SwiftData models + CloudKit**
+  - Spec: Data model
+  - Acceptance: models save and reload; CloudKit container configured; seed 3 sample recipes in DEBUG.
+
+- [ ] **2.2 Design tokens**
+  - Figma: (variables) ____
+  - Acceptance: `DesignTokens.swift` and asset catalog match Figma variables in light and dark mode.
+
+- [ ] **2.3 Library screen** — Figma: ____
+  - Acceptance: grid, search, tags, empty state match the frame; opens recipe detail.
+
+- [ ] **2.4 Recipe detail** — Figma: ____
+  - Acceptance: scale servings (amounts update); share card image via `ShareLink`.
+
+- [ ] **2.5 Recipe editor** — Figma: ____
+  - Acceptance: edit ingredients and steps; per-step duration, hands-on time, equipment, depends-on; validation errors shown inline; saves to SwiftData.
+
+- [ ] **2.6 Meal plan + timeline preview** — Figma: ____ / ____
+  - Acceptance: pick 1–4 recipes, set serve time or "start now", see the plan from the Scheduler as a timeline; equipment taken from settings.
+
+## M3 — Capture with on-device AI (Dec 14 – 20)
+
+- [ ] **3.1 RecipeAI package**
+  - Spec: Integrations (Foundation Models, Vision), RecipeAI API
+  - Guided generation into a `@Generable` draft type; `isAvailable` check; `MockRecipeGenerator`.
+  - Acceptance: text → draft works on device; unit tests use the mock.
+
+- [ ] **3.2 Capture screen** — Figma: ____
+  - Photo, menu scan (VisionKit), paste text, type manually; "Apple Intelligence not available" state hides photo capture.
+  - Acceptance: each input reaches the editor with a draft; unavailable state matches its frame.
+
+## M4 — Pantry + Instacart (Dec 21 – 27)
+
+- [ ] **4.1 Ingredient merge + units**
+  - Acceptance: tests merge same ingredient across recipes (g/kg, ml/l, counts); unknown units kept separate.
+
+- [ ] **4.2 Pantry screen** — Figma: ____
+  - Acceptance: "always have" items pre-ticked; choices persist.
+
+- [ ] **4.3 Proxy**
+  - `POST /instacart/list`; App Attest check; per-device rate limit; key from env var.
+  - Acceptance: returns an Instacart link for a valid request; rejects a request without a valid attestation.
+
+- [ ] **4.4 Buy on Instacart button**
+  - Acceptance: opens the returned link (Instacart app if installed); if Instacart access isn't approved yet, fall back to copy list / export to Reminders.
+
+## M5 — Cooking mode (Dec 28 – Jan 3)
+
+- [ ] **5.1 Cooking mode screen** — Figma: ____
+  - Acceptance: current step large, next two queued with dish names; screen stays awake; VoiceOver reads steps.
+
+- [ ] **5.2 Timers + Live Activity**
+  - Acceptance: hands-off steps start timers; Live Activity shows current and next step on lock screen and Dynamic Island.
+
+- [ ] **5.3 "Next step" App Intent**
+  - Acceptance: Siri / Shortcuts "next step" advances the session.
+
+- [ ] **5.4 Re-plan in the UI**
+  - Acceptance: finishing a step late updates the remaining plan and serve time on screen.
+
+- [ ] **5.5 Resume a session**
+  - Acceptance: killing the app mid-cook and reopening restores the session.
+
+## M6 — TestFlight and App Store (Jan 3 – 10)
+
+- [ ] **6.1 TestFlight build** (Jan 3)
+  - Acceptance: fastlane uploads a build; external group created; Beta App Review submitted.
+
+- [ ] **6.2 UI test for main flow**
+  - Acceptance: XCUITest capture (text) → save → plan → first cooking step passes in CI.
+
+- [ ] **6.3 Fix tester feedback**
+  - Acceptance: every crash and every P1 issue from testers fixed or written up.
+
+- [ ] **6.4 App Store submission** (Jan 10)
+  - Acceptance: screenshots, privacy label (on-device processing, no data collected), description with the pitch, support URL; submitted for review.
