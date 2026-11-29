@@ -41,7 +41,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 - [x] **1.4 Shift when the plan starts in the past** (done Nov 28: one forward shift to `now`, shape kept; 6 tests, 100% branch coverage)
   - Acceptance: if the earliest start < `now`, the whole plan moves forward and `serveAt` is reported later.
 
-- [ ] **1.5 Re-plan during cooking**
+- [x] **1.5 Re-plan during cooking** (done Nov 29: `replan` also takes steps + kitchen, agreed with Maggie; 17 tests, 100% coverage)
   - `replan` keeps finished steps fixed, keeps in-progress steps running, re-plans the rest from `now`.
   - Acceptance: a step finishing 5 min late pushes dependent steps; finished steps never move.
 

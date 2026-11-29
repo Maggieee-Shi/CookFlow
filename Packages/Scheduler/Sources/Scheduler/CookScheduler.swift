@@ -16,6 +16,11 @@ import Foundation
 ///
 /// A plan that would start before `now` is shifted forward as a whole, so it
 /// starts at `now` and `Plan.serveAt` is later than the serve time asked for.
+///
+/// `replan` fixes finished and in-progress steps and plans the rest backwards
+/// again toward the old serve time, moving that serve time later only as far as
+/// needed for every remaining step to start at or after `now` and after the
+/// fixed steps it depends on.
 public struct CookScheduler: Scheduling {
     public init() {}
 
@@ -41,11 +46,102 @@ public struct CookScheduler: Scheduling {
         )
     }
 
+    /// Re-plans during cooking.
+    ///
+    /// - `finished`: step id → when it finished. The step keeps its old start and ends then.
+    /// - `inProgress`: step id → when it really started. It keeps its equipment unit and
+    ///   runs for its full duration, or until `now` if it is overdue.
+    /// - Every other step is planned again. A step whose dependents were already started
+    ///   (the cook skipped it) is planned like a last step; mark it finished to drop it.
+    ///
+    /// Ids not in `steps` are ignored; a step in both dictionaries counts as finished.
+    public func replan(
+        _ plan: Plan,
+        steps: [SchedulerStep],
+        kitchen: Kitchen,
+        finished: [UUID: Date],
+        inProgress: [UUID: Date],
+        now: Date
+    ) throws -> Plan {
+        try SchedulerValidator.validate(steps, kitchen: kitchen)
+
+        let previous = plan.steps.reduce(into: [UUID: ScheduledStep]()) { $0[$1.stepID] = $1 }
+        var fixed: [Int: ScheduledStep] = [:]
+        var running: [(index: Int, placement: ScheduledStep)] = []
+        for (index, step) in steps.enumerated() {
+            let old = previous[step.id]
+            let unit = step.equipment == nil ? nil : (old?.equipmentUnit ?? 0)
+            if let end = finished[step.id] {
+                let start = min(old?.start ?? end, end)
+                fixed[index] = ScheduledStep(stepID: step.id, start: start, end: end, equipmentUnit: unit)
+            } else if let start = inProgress[step.id] {
+                let end = max(start.addingTimeInterval(Self.seconds(step.durationMin)), now)
+                let placement = ScheduledStep(stepID: step.id, start: start, end: end, equipmentUnit: unit)
+                fixed[index] = placement
+                running.append((index, placement))
+            }
+        }
+
+        // A remaining step may start no earlier than now, nor before a fixed dependency ends.
+        let indexByID = Dictionary(uniqueKeysWithValues: steps.enumerated().map { ($1.id, $0) })
+        let earliestStart = steps.map { step in
+            step.dependsOn.compactMap { indexByID[$0].flatMap { fixed[$0]?.end } }.reduce(now, max)
+        }
+        func place(_ target: Date) -> [ScheduledStep] {
+            placeBackwards(steps, kitchen: kitchen, endingAt: target, fixed: fixed, running: running)
+        }
+        func onTime(_ placed: [ScheduledStep]) -> Bool {
+            placed.indices.allSatisfy { fixed[$0] != nil || placed[$0].start >= earliestStart[$0] }
+        }
+
+        // Keep the old serve time if it still works. Otherwise search, to the second, for
+        // the earliest later serve time that does. Ending everything after all fixed steps,
+        // with room to do the rest one after another, always works, so it bounds the search.
+        var target = plan.serveAt
+        var placed = place(target)
+        if !onTime(placed) {
+            let fixedEnd = fixed.values.map(\.end).reduce(now, max)
+            let remaining = steps.indices.filter { fixed[$0] == nil }.map { steps[$0].durationMin }.reduce(0, +)
+            let bound = fixedEnd.addingTimeInterval(Self.seconds(remaining))
+            var late = 0  // seconds after the old serve time known not to work
+            var works = Int(bound.timeIntervalSince(target).rounded(.up))
+            var worksPlaced = place(target.addingTimeInterval(TimeInterval(works)))
+            while works - late > 1 {
+                let mid = (late + works) / 2
+                let attempt = place(target.addingTimeInterval(TimeInterval(mid)))
+                if onTime(attempt) {
+                    works = mid
+                    worksPlaced = attempt
+                } else {
+                    late = mid
+                }
+            }
+            target = target.addingTimeInterval(TimeInterval(works))
+            placed = worksPlaced
+        }
+
+        let ordered = placed.sorted { $0.start < $1.start }  // stable: ties keep input order
+        return Plan(
+            steps: ordered,
+            startAt: ordered.first?.start ?? target,
+            serveAt: placed.map(\.end).reduce(target, max)
+        )
+    }
+
     // MARK: - Placement
 
     /// Places every step; the result is in input order. Input is validated, so ids
     /// are unique, dependencies exist, there are no cycles and equipment is available.
-    private func placeBackwards(_ steps: [SchedulerStep], kitchen: Kitchen, endingAt anchor: Date) -> [ScheduledStep] {
+    ///
+    /// `fixed` steps keep their placement and don't constrain the steps they depend on;
+    /// `running` steps (also in `fixed`) hold the hands and equipment they use.
+    private func placeBackwards(
+        _ steps: [SchedulerStep],
+        kitchen: Kitchen,
+        endingAt anchor: Date,
+        fixed: [Int: ScheduledStep] = [:],
+        running: [(index: Int, placement: ScheduledStep)] = []
+    ) -> [ScheduledStep] {
         let indexByID = Dictionary(uniqueKeysWithValues: steps.enumerated().map { ($1.id, $0) })
         let dependencies = steps.map { Set($0.dependsOn.compactMap { indexByID[$0] }) }
         var dependents = Array(repeating: [Int](), count: steps.count)
@@ -54,12 +150,17 @@ public struct CookScheduler: Scheduling {
         }
         let holdByDish = dishHoldTimes(steps, dependents: dependents)
 
-        var unplacedDependents = dependents.map(\.count)
-        var placed = [ScheduledStep?](repeating: nil, count: steps.count)
+        // Only dependents still to be placed set a deadline; fixed ones already happened.
+        let openDependents = dependents.map { $0.filter { fixed[$0] == nil } }
+        var unplacedDependents = openDependents.map(\.count)
+        var placed = steps.indices.map { fixed[$0] }
         var resources = Resources(kitchen: kitchen)
+        for (index, p) in running {
+            resources.book(steps[index], Slot(start: p.start, end: p.end, unit: p.equipmentUnit))
+        }
 
         func latestEnd(_ index: Int) -> Date {
-            dependents[index].compactMap { placed[$0]?.start }.min() ?? anchor
+            openDependents[index].compactMap { placed[$0]?.start }.min() ?? anchor
         }
         // Ready = not placed and everything that needs it is placed. Pick the max by:
         // latest end, then lowest dish hold time, then earliest in input.

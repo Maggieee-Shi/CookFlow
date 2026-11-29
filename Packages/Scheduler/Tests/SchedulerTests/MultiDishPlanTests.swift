@@ -22,49 +22,6 @@ private func step(
     )
 }
 
-private func placed(_ plan: Plan, _ s: SchedulerStep) throws -> ScheduledStep {
-    try #require(plan.steps.first { $0.stepID == s.id })
-}
-
-private func overlaps(_ a: (Date, Date), _ b: (Date, Date)) -> Bool {
-    a.0 < b.1 && b.0 < a.1
-}
-
-/// The resource rules every plan must obey:
-/// dependencies first, one cook's hands, one step per equipment unit at a time.
-private func expectValid(_ plan: Plan, _ steps: [SchedulerStep], _ kitchen: Kitchen) throws {
-    #expect(plan.steps.count == steps.count)
-    let byID = Dictionary(uniqueKeysWithValues: try steps.map { ($0.id, ($0, try placed(plan, $0))) })
-
-    for (s, p) in byID.values {
-        #expect(p.end.timeIntervalSince(p.start) == minutes(s.durationMin))
-        for dep in s.dependsOn {
-            #expect(try #require(byID[dep]).1.end <= p.start, "dependency ends after its dependent starts")
-        }
-        if let kind = s.equipment {
-            let unit = try #require(p.equipmentUnit)
-            #expect((0..<kitchen.count(of: kind)).contains(unit))
-        } else {
-            #expect(p.equipmentUnit == nil)
-        }
-    }
-
-    let pairs = Array(byID.values)
-    for i in pairs.indices {
-        for j in pairs.indices where j > i {
-            let (s1, p1) = pairs[i], (s2, p2) = pairs[j]
-            let hands1 = (p1.start, p1.start.addingTimeInterval(minutes(s1.activeMin)))
-            let hands2 = (p2.start, p2.start.addingTimeInterval(minutes(s2.activeMin)))
-            if s1.activeMin > 0, s2.activeMin > 0 {
-                #expect(!overlaps(hands1, hands2), "cook's hands double-booked")
-            }
-            if let k = s1.equipment, k == s2.equipment, p1.equipmentUnit == p2.equipmentUnit {
-                #expect(!overlaps((p1.start, p1.end), (p2.start, p2.end)), "\(k) unit double-booked")
-            }
-        }
-    }
-}
-
 @Suite("Planning: several dishes with hands and equipment")
 struct MultiDishPlanTests {
     let scheduler = CookScheduler()

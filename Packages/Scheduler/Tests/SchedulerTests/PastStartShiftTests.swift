@@ -19,10 +19,6 @@ private func step(
     )
 }
 
-private func placed(_ plan: Plan, _ s: SchedulerStep) throws -> ScheduledStep {
-    try #require(plan.steps.first { $0.stepID == s.id })
-}
-
 @Suite("Planning: shifting a plan that would start in the past")
 struct PastStartShiftTests {
     let scheduler = CookScheduler()

@@ -203,8 +203,11 @@ public enum SchedulerValidator {
 public protocol Scheduling {
     func plan(steps: [SchedulerStep], kitchen: Kitchen,
               serveAt: Date?, now: Date) throws -> Plan
-    func replan(_ plan: Plan, finished: [UUID: Date],
-                inProgress: [UUID: Date], now: Date) throws -> Plan
+    // Plan holds only times, so replan also takes the steps and kitchen.
+    // finished: id → when it ended; inProgress: id → when it really started.
+    func replan(_ plan: Plan, steps: [SchedulerStep], kitchen: Kitchen,
+                finished: [UUID: Date], inProgress: [UUID: Date],
+                now: Date) throws -> Plan
 }
 ```
 
