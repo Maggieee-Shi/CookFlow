@@ -4,7 +4,7 @@ DerivedData/
 .build/
 *.xcuserstate
 .swiftpm/
-Proxy/node_modules/
-Proxy/.vercel/
 .env
 .env.*
+Claude outputs/
+*.pdf

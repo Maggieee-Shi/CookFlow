@@ -11,8 +11,9 @@ Read both before starting any task. Work one task from TASKS.md at a time.
 - Architecture: MVVM with `@Observable` view models. No third-party UI or architecture frameworks.
 - Storage: SwiftData, synced with CloudKit private database. No user accounts, no login.
 - AI: Apple Foundation Models + Vision, on-device only. No cloud AI in v1.
-- Shopping: Instacart Developer Platform through the proxy in `Proxy/`. No DoorDash, Safeway or Amazon.
-- Server: exactly one Vercel function, one route (`POST /instacart/list`). No database.
+- Groceries: v1 exports a merged, pantry-filtered list to Apple Reminders (EventKit) or the share sheet. No store cart APIs in v1.
+- Every grocery destination implements the `GroceryProvider` protocol in `Packages/Shopping`; store carts are added later as new providers without changing callers: Instacart if its developer platform reopens, or Amazon (Add to Cart link). Walmart is not used.
+- Server: none in v1. Do not create a backend, proxy or database.
 - Dependencies: Apple frameworks only in the app. Ask before adding any Swift package.
 
 ## Repo layout
@@ -22,9 +23,8 @@ App/                      app target: CookFlowApp, screens (*View, *ViewModel), 
 Packages/CookFlowCore/    SwiftData models, units, shared types
 Packages/Scheduler/       pure Swift scheduler — no SwiftUI, no SwiftData imports
 Packages/RecipeAI/        Foundation Models + Vision behind RecipeGenerating protocol
-Packages/Shopping/        ingredient merge, pantry filter, proxy client
+Packages/Shopping/        ingredient merge, pantry filter, GroceryProvider + RemindersProvider + ShareProvider
 Widgets/                  Live Activity + widget extension
-Proxy/                    Vercel function (TypeScript)
 docs/                     spec + TASKS.md
 ```
 
@@ -46,7 +46,8 @@ Feature packages must not import each other; share types through `CookFlowCore`.
 - Every public type in a package has a mock or fake for previews and tests (e.g. `MockRecipeGenerator`, `FixedClock`).
 - The scheduler takes `now` as a parameter; never call `Date()` inside it.
 - Accessibility: every interactive element has a label; cooking mode must work with VoiceOver.
-- Secrets never go in the app. The Instacart key lives only in Vercel env vars.
+- No API keys or secrets in v1. If a future store provider needs one, ask before adding a server.
+- Ask for Reminders access only when the user first taps Send to Reminders; if denied, fall back to the share sheet.
 
 ## Testing
 

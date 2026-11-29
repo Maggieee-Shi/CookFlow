@@ -8,12 +8,18 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 
 ## M0 — Setup (Nov 30)
 
-- [ ] **0.1 Apply to Instacart Developer Platform** (Maggie, not Claude Code)
-  - Acceptance: application submitted; note the date here.
+- [ ] **0.1 Enroll in the Apple Developer Program** (Maggie, not Claude Code)
+  - $99/year; needed for TestFlight and the App Store; approval can take a day or two.
+  - Acceptance: enrollment approved; note the date here.
+
+- [ ] **0.1b Store cart decision (Maggie, later)**
+  - Instacart's developer platform is closed to new applications (Nov 28, 2026); check monthly.
+  - Alternative: Amazon Add to Cart link (needs product IDs via Amazon Associates / product API access).
+  - Not blocking v1. Walmart is not used.
 
 - [ ] **0.2 Project skeleton**
   - Spec: Code structure and interfaces, Tech stack
-  - Create the Xcode project (iOS 27, iPhone, Swift 6 strict concurrency), the four local packages, `Widgets/` target, `Proxy/` folder, `docs/`.
+  - Create the Xcode project (iOS 27, iPhone, Swift 6 strict concurrency), the four local packages, `Widgets/` target, `docs/`. No backend.
   - Add a GitHub Actions workflow that builds and runs all package tests on every push.
   - Acceptance: app launches to an empty screen; `swift test` passes in every package; CI is green.
 
@@ -75,20 +81,22 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - Photo, menu scan (VisionKit), paste text, type manually; "Apple Intelligence not available" state hides photo capture.
   - Acceptance: each input reaches the editor with a draft; unavailable state matches its frame.
 
-## M4 — Pantry + Instacart (Dec 21 – 27)
+## M4 — Pantry + grocery list (Dec 21 – 27)
 
 - [ ] **4.1 Ingredient merge + units**
-  - Acceptance: tests merge same ingredient across recipes (g/kg, ml/l, counts); unknown units kept separate.
+  - Acceptance: tests merge the same ingredient across recipes (g/kg, ml/l, counts); unknown units kept separate; each item gets an aisle section.
 
 - [ ] **4.2 Pantry screen** — Figma: ____
-  - Acceptance: "always have" items pre-ticked; choices persist.
+  - Acceptance: "always have" items pre-ticked; choices persist; only missing items go to the list.
 
-- [ ] **4.3 Proxy**
-  - `POST /instacart/list`; App Attest check; per-device rate limit; key from env var.
-  - Acceptance: returns an Instacart link for a valid request; rejects a request without a valid attestation.
+- [ ] **4.3 GroceryProvider protocol + RemindersProvider**
+  - Spec: GroceryProvider API, Integrations
+  - `RemindersProvider` (EventKit) writes one reminder per item into a "CookFlow" list, ordered by aisle section; asks for access only on first use.
+  - `ShareProvider` returns the list as plain text for `ShareLink`.
+  - Acceptance: unit tests with a fake event store; on device the list appears in Reminders; denied permission falls back to share with a clear message.
 
-- [ ] **4.4 Buy on Instacart button**
-  - Acceptance: opens the returned link (Instacart app if installed); if Instacart access isn't approved yet, fall back to copy list / export to Reminders.
+- [ ] **4.4 Send buttons on the shopping screen** — Figma: ____
+  - Acceptance: "Send to Reminders" and "Share" work from the merged list; the screen lists providers from `GroceryProvider` (so a future Instacart or Amazon provider appears without UI changes).
 
 ## M5 — Cooking mode (Dec 28 – Jan 3)
 
@@ -119,4 +127,4 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - Acceptance: every crash and every P1 issue from testers fixed or written up.
 
 - [ ] **6.4 App Store submission** (Jan 10)
-  - Acceptance: screenshots, privacy label (on-device processing, no data collected), description with the pitch, support URL; submitted for review.
+  - Acceptance: screenshots, privacy label (on-device processing, no data collected; Reminders access explained), description with the pitch, support URL; submitted for review.
