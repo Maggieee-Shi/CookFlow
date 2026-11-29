@@ -29,7 +29,7 @@ public struct CookScheduler: Scheduling {
 
         // Plan backwards from an anchor: the serve time, or `now` when there is none.
         let anchor = serveAt ?? now
-        var placed = placeBackwards(steps, kitchen: kitchen, endingAt: anchor)
+        var placed = placeBackwards(steps, StepGraph(steps), kitchen: kitchen, endingAt: anchor)
 
         // If the plan would start before `now`, move all of it forward so it starts
         // at `now`; the reported serve time moves with it. A plan anchored at `now`
@@ -83,12 +83,12 @@ public struct CookScheduler: Scheduling {
         }
 
         // A remaining step may start no earlier than now, nor before a fixed dependency ends.
-        let indexByID = Dictionary(uniqueKeysWithValues: steps.enumerated().map { ($1.id, $0) })
-        let earliestStart = steps.map { step in
-            step.dependsOn.compactMap { indexByID[$0].flatMap { fixed[$0]?.end } }.reduce(now, max)
+        let graph = StepGraph(steps)
+        let earliestStart = graph.dependencies.map { deps in
+            deps.compactMap { fixed[$0]?.end }.reduce(now, max)
         }
         func place(_ target: Date) -> [ScheduledStep] {
-            placeBackwards(steps, kitchen: kitchen, endingAt: target, fixed: fixed, running: running)
+            placeBackwards(steps, graph, kitchen: kitchen, endingAt: target, fixed: fixed, running: running)
         }
         func onTime(_ placed: [ScheduledStep]) -> Bool {
             placed.indices.allSatisfy { fixed[$0] != nil || placed[$0].start >= earliestStart[$0] }
@@ -104,17 +104,26 @@ public struct CookScheduler: Scheduling {
             let remaining = steps.indices.filter { fixed[$0] == nil }.map { steps[$0].durationMin }.reduce(0, +)
             let bound = fixedEnd.addingTimeInterval(Self.seconds(remaining))
             var late = 0  // seconds after the old serve time known not to work
-            var works = Int(bound.timeIntervalSince(target).rounded(.up))
+            var works = Int(bound.timeIntervalSince(target).rounded(.up))  // known to work
             var worksPlaced = place(target.addingTimeInterval(TimeInterval(works)))
-            while works - late > 1 {
-                let mid = (late + works) / 2
-                let attempt = place(target.addingTimeInterval(TimeInterval(mid)))
+            func probe(_ offset: Int) {
+                let attempt = place(target.addingTimeInterval(TimeInterval(offset)))
                 if onTime(attempt) {
-                    works = mid
+                    works = offset
                     worksPlaced = attempt
                 } else {
-                    late = mid
+                    late = offset
                 }
+            }
+            // First guess: late by as much as the latest step was. Usually that, and not a
+            // second less, is the answer, which settles the search in two tries.
+            let lateness = placed.indices.map { earliestStart[$0].timeIntervalSince(placed[$0].start) }.reduce(0, max)
+            let guess = min(Int(lateness.rounded(.up)), works)
+            for offset in [guess, guess - 1] where late < offset && offset < works {
+                probe(offset)
+            }
+            while works - late > 1 {
+                probe((late + works) / 2)
             }
             target = target.addingTimeInterval(TimeInterval(works))
             placed = worksPlaced
@@ -137,44 +146,33 @@ public struct CookScheduler: Scheduling {
     /// `running` steps (also in `fixed`) hold the hands and equipment they use.
     private func placeBackwards(
         _ steps: [SchedulerStep],
+        _ graph: StepGraph,
         kitchen: Kitchen,
         endingAt anchor: Date,
         fixed: [Int: ScheduledStep] = [:],
         running: [(index: Int, placement: ScheduledStep)] = []
     ) -> [ScheduledStep] {
-        let indexByID = Dictionary(uniqueKeysWithValues: steps.enumerated().map { ($1.id, $0) })
-        let dependencies = steps.map { Set($0.dependsOn.compactMap { indexByID[$0] }) }
-        var dependents = Array(repeating: [Int](), count: steps.count)
-        for (index, deps) in dependencies.enumerated() {
-            for dep in deps { dependents[dep].append(index) }
-        }
-        let holdByDish = dishHoldTimes(steps, dependents: dependents)
-
-        // Only dependents still to be placed set a deadline; fixed ones already happened.
-        let openDependents = dependents.map { $0.filter { fixed[$0] == nil } }
-        var unplacedDependents = openDependents.map(\.count)
         var placed = steps.indices.map { fixed[$0] }
         var resources = Resources(kitchen: kitchen)
         for (index, p) in running {
             resources.book(steps[index], Slot(start: p.start, end: p.end, unit: p.equipmentUnit))
         }
 
-        func latestEnd(_ index: Int) -> Date {
-            openDependents[index].compactMap { placed[$0]?.start }.min() ?? anchor
-        }
-        // Ready = not placed and everything that needs it is placed. Pick the max by:
-        // latest end, then lowest dish hold time, then earliest in input.
-        func nextReady() -> Int? {
-            steps.indices
-                .filter { placed[$0] == nil && unplacedDependents[$0] == 0 }
-                .max { lhs, rhs in
-                    (latestEnd(lhs), -holdByDish[lhs], -lhs) < (latestEnd(rhs), -holdByDish[rhs], -rhs)
-                }
-        }
+        // A step must end by the earliest start of its placed dependents. Only dependents
+        // still to be placed count; fixed ones already happened.
+        var deadline = Array(repeating: anchor, count: steps.count)
+        var unplacedDependents = graph.dependents.map { $0.filter { fixed[$0] == nil }.count }
+        // Ready = not placed and everything that needs it is placed.
+        var ready = steps.indices.filter { fixed[$0] == nil && unplacedDependents[$0] == 0 }
 
-        while let index = nextReady() {
+        // Pick the max by: latest deadline, then lowest dish hold time, then earliest in input.
+        func priority(_ index: Int) -> (Date, Int, Int) {
+            (deadline[index], -graph.holdByDish[index], -index)
+        }
+        while let pick = ready.indices.max(by: { priority(ready[$0]) < priority(ready[$1]) }) {
+            let index = ready.remove(at: pick)
             let step = steps[index]
-            let slot = resources.latestSlot(for: step, endingBy: latestEnd(index))
+            let slot = resources.latestSlot(for: step, endingBy: deadline[index])
             resources.book(step, slot)
             placed[index] = ScheduledStep(
                 stepID: step.id,
@@ -182,23 +180,48 @@ public struct CookScheduler: Scheduling {
                 end: slot.end,
                 equipmentUnit: slot.unit
             )
-            for dep in dependencies[index] { unplacedDependents[dep] -= 1 }
+            for dep in graph.dependencies[index] {
+                deadline[dep] = min(deadline[dep], slot.start)
+                unplacedDependents[dep] -= 1
+                if unplacedDependents[dep] == 0 && fixed[dep] == nil { ready.append(dep) }
+            }
         }
         return placed.compactMap { $0 }
     }
 
-    /// For each step, its dish's hold time: the lowest `canHoldMin` among the
-    /// dish's last steps (steps nothing depends on).
-    private func dishHoldTimes(_ steps: [SchedulerStep], dependents: [[Int]]) -> [Int] {
-        let lastSteps = steps.indices.filter { dependents[$0].isEmpty }.map { steps[$0] }
-        // Every dish has a last step because the graph is acyclic.
-        return steps.map { step in
-            lastSteps.filter { $0.dishID == step.dishID }.map(\.canHoldMin).reduce(Int.max, min)
-        }
-    }
-
     static func seconds(_ minutes: Int) -> TimeInterval {
         TimeInterval(minutes) * 60
+    }
+}
+
+// MARK: - Graph
+
+/// The dependency graph by index, built once per call. Input is validated.
+private struct StepGraph {
+    /// For each step, the indices of the steps it depends on.
+    let dependencies: [Set<Int>]
+    /// For each step, the indices of the steps that depend on it.
+    let dependents: [[Int]]
+    /// For each step, its dish's hold time: the lowest `canHoldMin` among the
+    /// dish's last steps (steps nothing depends on).
+    let holdByDish: [Int]
+
+    init(_ steps: [SchedulerStep]) {
+        let indexByID = Dictionary(uniqueKeysWithValues: steps.enumerated().map { ($1.id, $0) })
+        let dependencies = steps.map { Set($0.dependsOn.compactMap { indexByID[$0] }) }
+        var dependents = Array(repeating: [Int](), count: steps.count)
+        for (index, deps) in dependencies.enumerated() {
+            for dep in deps { dependents[dep].append(index) }
+        }
+        // Every dish has a last step because the graph is acyclic.
+        let lastSteps = steps.indices.filter { dependents[$0].isEmpty }.map { steps[$0] }
+        var holdByDish: [UUID: Int] = [:]
+        for last in lastSteps {
+            holdByDish[last.dishID] = min(holdByDish[last.dishID, default: Int.max], last.canHoldMin)
+        }
+        self.dependencies = dependencies
+        self.dependents = dependents
+        self.holdByDish = steps.map { holdByDish[$0.dishID, default: Int.max] }
     }
 }
 

@@ -47,6 +47,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 
 - [ ] **1.6 Performance**
   - Acceptance: 4 dishes / 60 steps plans in < 50 ms on device (measured with a test or Instruments).
+  - Nov 29: `PerformanceTests` (60 steps) on the Mac, release build: plan 0.17 ms, replan 0.44 ms, stress replan 1.0 ms (debug: 1.2 / 2.4 / 11.7 ms). On-device run still to do: needs an iPhone and signing (task 0.1).
 
 ## M2 — Data, library, editor, meal plan (Dec 7 – 13)
 
