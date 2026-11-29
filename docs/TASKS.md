@@ -38,7 +38,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - Cook's hands = capacity 1 for hands-on time; equipment counts from `Kitchen`; hands-off steps free the cook.
   - Acceptance: tests for (a) two dishes sharing one burner never overlap on it, (b) hands-on time of two dishes never overlaps, (c) a hands-off simmer lets another dish's prep run in parallel, (d) rice + braise + stir-fry with 2 burners and 1 rice cooker all finish within each dish's `canHoldMin` of `serveAt`.
 
-- [ ] **1.4 Shift when the plan starts in the past**
+- [x] **1.4 Shift when the plan starts in the past** (done Nov 28: one forward shift to `now`, shape kept; 6 tests, 100% branch coverage)
   - Acceptance: if the earliest start < `now`, the whole plan moves forward and `serveAt` is reported later.
 
 - [ ] **1.5 Re-plan during cooking**

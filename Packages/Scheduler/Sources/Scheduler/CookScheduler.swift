@@ -14,20 +14,23 @@ import Foundation
 /// wait least (lowest `canHoldMin`), then to input order. When hands or
 /// equipment clash, the step being placed moves earlier.
 ///
-/// Shifting a plan that would start in the past is task 1.4.
+/// A plan that would start before `now` is shifted forward as a whole, so it
+/// starts at `now` and `Plan.serveAt` is later than the serve time asked for.
 public struct CookScheduler: Scheduling {
     public init() {}
 
     public func plan(steps: [SchedulerStep], kitchen: Kitchen, serveAt: Date?, now: Date) throws -> Plan {
         try SchedulerValidator.validate(steps, kitchen: kitchen)
 
-        // Plan backwards from an anchor; with no serve time, anchor at `now`
-        // and shift the result so the first step starts at `now`.
+        // Plan backwards from an anchor: the serve time, or `now` when there is none.
         let anchor = serveAt ?? now
         var placed = placeBackwards(steps, kitchen: kitchen, endingAt: anchor)
 
+        // If the plan would start before `now`, move all of it forward so it starts
+        // at `now`; the reported serve time moves with it. A plan anchored at `now`
+        // always starts at or before `now`, so start-now planning lands here too.
         let earliest = placed.map(\.start).min() ?? anchor
-        let shift = serveAt == nil ? now.timeIntervalSince(earliest) : 0
+        let shift = max(0, now.timeIntervalSince(earliest))
         placed = placed.map { $0.shifted(by: shift) }
 
         let ordered = placed.sorted { $0.start < $1.start }  // stable: ties keep input order

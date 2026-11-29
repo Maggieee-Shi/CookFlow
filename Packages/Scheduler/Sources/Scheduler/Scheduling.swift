@@ -6,6 +6,8 @@ import Foundation
 /// `replan(_:finished:inProgress:now:)` from the spec is added in task 1.5.
 public protocol Scheduling: Sendable {
     /// Plans `steps` to finish at `serveAt`, or to start at `now` when `serveAt` is nil.
+    /// If finishing at `serveAt` would mean starting before `now`, the plan starts at
+    /// `now` instead and `Plan.serveAt` reports the later serve time.
     /// Throws the first `SchedulerError` if the input is invalid.
     func plan(steps: [SchedulerStep], kitchen: Kitchen, serveAt: Date?, now: Date) throws -> Plan
 }
