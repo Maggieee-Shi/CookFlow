@@ -17,7 +17,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - Alternative: Amazon Add to Cart link (needs product IDs via Amazon Associates / product API access).
   - Not blocking v1. Walmart is not used.
 
-- [ ] **0.2 Project skeleton**
+- [x] **0.2 Project skeleton** (done Nov 28: app launches to empty screen, swift test passes in all 4 packages, CI green on xcode-27 runner)
   - Spec: Code structure and interfaces, Tech stack
   - Create the Xcode project (iOS 27, iPhone, Swift 6 strict concurrency), the four local packages, `Widgets/` target, `docs/`. No backend.
   - Add a GitHub Actions workflow that builds and runs all package tests on every push.
