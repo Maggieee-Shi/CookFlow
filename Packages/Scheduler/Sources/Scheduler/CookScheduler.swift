@@ -1,10 +1,20 @@
+import CookFlowCore
 import Foundation
 
-/// The production scheduler: plans backwards from serve time so every step
-/// finishes as late as its dependents allow (as late as possible).
+/// The production scheduler: a greedy list scheduler that plans backwards from
+/// serve time, placing each step as late as its dependents and resources allow.
 ///
-/// Task 1.2 scope: dependencies only. Cook's hands and equipment capacity are
-/// added in task 1.3; shifting a plan that would start in the past, in 1.4.
+/// Resources:
+/// - The cook's hands, capacity 1, held for a step's `activeMin` at the start of the step.
+/// - Each equipment unit (`Kitchen` counts), held for the step's whole duration.
+///   A hands-off step holds only its equipment, so the cook is free for another dish.
+///
+/// Order of placement, walking backwards: among steps whose dependents are all
+/// placed, the one that may end latest goes first; ties go to the dish that can
+/// wait least (lowest `canHoldMin`), then to input order. When hands or
+/// equipment clash, the step being placed moves earlier.
+///
+/// Shifting a plan that would start in the past is task 1.4.
 public struct CookScheduler: Scheduling {
     public init() {}
 
@@ -14,80 +24,160 @@ public struct CookScheduler: Scheduling {
         // Plan backwards from an anchor; with no serve time, anchor at `now`
         // and shift the result so the first step starts at `now`.
         let anchor = serveAt ?? now
-        var placed = placeBackwards(steps, endingAt: anchor)
+        var placed = placeBackwards(steps, kitchen: kitchen, endingAt: anchor)
 
-        if serveAt == nil, let earliest = placed.map(\.start).min() {
-            let shift = now.timeIntervalSince(earliest)
-            placed = placed.map { $0.shifted(by: shift) }
-        }
+        let earliest = placed.map(\.start).min() ?? anchor
+        let shift = serveAt == nil ? now.timeIntervalSince(earliest) : 0
+        placed = placed.map { $0.shifted(by: shift) }
 
-        let ordered = order(placed, inputOrder: steps)
-        let startAt = ordered.first?.start ?? anchor
-        let servedAt = serveAt ?? ordered.map(\.end).max() ?? now
-        return Plan(steps: ordered, startAt: startAt, serveAt: servedAt)
+        let ordered = placed.sorted { $0.start < $1.start }  // stable: ties keep input order
+        return Plan(
+            steps: ordered,
+            startAt: earliest.addingTimeInterval(shift),
+            serveAt: anchor.addingTimeInterval(shift)
+        )
     }
 
-    // MARK: - Private
+    // MARK: - Placement
 
-    /// Each step ends when its earliest dependent starts; steps nothing depends on end at `anchor`.
-    /// Input is validated, so the dependency graph is acyclic and complete.
-    private func placeBackwards(_ steps: [SchedulerStep], endingAt anchor: Date) -> [ScheduledStep] {
-        var dependents: [UUID: [UUID]] = [:]
-        for step in steps {
-            for dependency in Set(step.dependsOn) {
-                dependents[dependency, default: []].append(step.id)
-            }
+    /// Places every step; the result is in input order. Input is validated, so ids
+    /// are unique, dependencies exist, there are no cycles and equipment is available.
+    private func placeBackwards(_ steps: [SchedulerStep], kitchen: Kitchen, endingAt anchor: Date) -> [ScheduledStep] {
+        let indexByID = Dictionary(uniqueKeysWithValues: steps.enumerated().map { ($1.id, $0) })
+        let dependencies = steps.map { Set($0.dependsOn.compactMap { indexByID[$0] }) }
+        var dependents = Array(repeating: [Int](), count: steps.count)
+        for (index, deps) in dependencies.enumerated() {
+            for dep in deps { dependents[dep].append(index) }
+        }
+        let holdByDish = dishHoldTimes(steps, dependents: dependents)
+
+        var unplacedDependents = dependents.map(\.count)
+        var placed = [ScheduledStep?](repeating: nil, count: steps.count)
+        var resources = Resources(kitchen: kitchen)
+
+        func latestEnd(_ index: Int) -> Date {
+            dependents[index].compactMap { placed[$0]?.start }.min() ?? anchor
+        }
+        // Ready = not placed and everything that needs it is placed. Pick the max by:
+        // latest end, then lowest dish hold time, then earliest in input.
+        func nextReady() -> Int? {
+            steps.indices
+                .filter { placed[$0] == nil && unplacedDependents[$0] == 0 }
+                .max { lhs, rhs in
+                    (latestEnd(lhs), -holdByDish[lhs], -lhs) < (latestEnd(rhs), -holdByDish[rhs], -rhs)
+                }
         }
 
-        var startByID: [UUID: Date] = [:]
-        var result: [ScheduledStep] = []
-        for step in topologicalOrder(steps).reversed() {
-            let end = dependents[step.id, default: []]
-                .compactMap { startByID[$0] }
-                .min() ?? anchor
-            let start = end.addingTimeInterval(-Self.seconds(step.durationMin))
-            startByID[step.id] = start
-            result.append(
-                ScheduledStep(
-                    stepID: step.id,
-                    start: start,
-                    end: end,
-                    equipmentUnit: step.equipment == nil ? nil : 0
-                )
+        while let index = nextReady() {
+            let step = steps[index]
+            let slot = resources.latestSlot(for: step, endingBy: latestEnd(index))
+            resources.book(step, slot)
+            placed[index] = ScheduledStep(
+                stepID: step.id,
+                start: slot.start,
+                end: slot.end,
+                equipmentUnit: slot.unit
             )
+            for dep in dependencies[index] { unplacedDependents[dep] -= 1 }
         }
-        return result
+        return placed.compactMap { $0 }
     }
 
-    /// Kahn's algorithm, taking ready steps in input order so the result is deterministic.
-    private func topologicalOrder(_ steps: [SchedulerStep]) -> [SchedulerStep] {
-        var remaining = Dictionary(uniqueKeysWithValues: steps.map { ($0.id, Set($0.dependsOn).count) })
-        var done: Set<UUID> = []
-        var ordered: [SchedulerStep] = []
-
-        while ordered.count < steps.count {
-            let ready = steps.filter { !done.contains($0.id) && remaining[$0.id] == 0 }
-            for step in ready {
-                done.insert(step.id)
-                ordered.append(step)
-            }
-            for step in steps where !done.contains(step.id) {
-                remaining[step.id] = Set(step.dependsOn).subtracting(done).count
-            }
+    /// For each step, its dish's hold time: the lowest `canHoldMin` among the
+    /// dish's last steps (steps nothing depends on).
+    private func dishHoldTimes(_ steps: [SchedulerStep], dependents: [[Int]]) -> [Int] {
+        let lastSteps = steps.indices.filter { dependents[$0].isEmpty }.map { steps[$0] }
+        // Every dish has a last step because the graph is acyclic.
+        return steps.map { step in
+            lastSteps.filter { $0.dishID == step.dishID }.map(\.canHoldMin).reduce(Int.max, min)
         }
-        return ordered
-    }
-
-    /// By start time, then by position in the input (`sorted` is stable).
-    private func order(_ placed: [ScheduledStep], inputOrder steps: [SchedulerStep]) -> [ScheduledStep] {
-        let placedByID = Dictionary(uniqueKeysWithValues: placed.map { ($0.stepID, $0) })
-        return steps
-            .compactMap { placedByID[$0.id] }
-            .sorted { $0.start < $1.start }
     }
 
     static func seconds(_ minutes: Int) -> TimeInterval {
         TimeInterval(minutes) * 60
+    }
+}
+
+// MARK: - Resources
+
+/// A half-open time range `[start, end)`.
+private struct Interval {
+    let start: Date
+    let end: Date
+
+    func overlaps(_ start: Date, _ end: Date) -> Bool {
+        self.start < end && start < self.end
+    }
+}
+
+private struct Slot {
+    let start: Date
+    let end: Date
+    let unit: Int?
+}
+
+/// What is already booked: the cook's hands and each equipment unit.
+private struct Resources {
+    let kitchen: Kitchen
+    var hands: [Interval] = []
+    var equipment: [(kind: EquipmentKind, unit: Int, interval: Interval)] = []
+
+    init(kitchen: Kitchen) {
+        self.kitchen = kitchen
+    }
+
+    /// The latest slot ending at or before `latestEnd` where the hands (for the
+    /// hands-on part) and one unit of the step's equipment (for all of it) are free.
+    ///
+    /// Each pass either succeeds or moves `end` strictly earlier to the next
+    /// boundary that could clear a clash; there are finitely many, so it terminates.
+    func latestSlot(for step: SchedulerStep, endingBy latestEnd: Date) -> Slot {
+        let duration = CookScheduler.seconds(step.durationMin)
+        let active = CookScheduler.seconds(step.activeMin)
+        var end = latestEnd
+
+        while true {
+            let start = end.addingTimeInterval(-duration)
+
+            if active > 0 {
+                let handsEnd = start.addingTimeInterval(active)
+                let clash = hands.filter { $0.overlaps(start, handsEnd) }.map(\.start).min()
+                if let clashStart = clash {
+                    // Finish the hands-on part just before the clashing booking starts.
+                    end = clashStart.addingTimeInterval(duration - active)
+                    continue
+                }
+            }
+
+            guard let kind = step.equipment else {
+                return Slot(start: start, end: end, unit: nil)
+            }
+
+            // Validation guarantees at least one unit; max(_, 1) keeps the loop finite regardless.
+            var freeingEnds: [Date] = []
+            for unit in 0..<max(kitchen.count(of: kind), 1) {
+                let clash = equipment
+                    .filter { $0.kind == kind && $0.unit == unit && $0.interval.overlaps(start, end) }
+                    .map(\.interval.start)
+                    .min()
+                guard let clashStart = clash else {
+                    return Slot(start: start, end: end, unit: unit)
+                }
+                freeingEnds.append(clashStart)
+            }
+            // Every unit is busy: move to the latest end that frees some unit.
+            end = freeingEnds.reduce(.distantPast, max)
+        }
+    }
+
+    mutating func book(_ step: SchedulerStep, _ slot: Slot) {
+        if step.activeMin > 0 {
+            let handsEnd = slot.start.addingTimeInterval(CookScheduler.seconds(step.activeMin))
+            hands.append(Interval(start: slot.start, end: handsEnd))
+        }
+        if let kind = step.equipment, let unit = slot.unit {
+            equipment.append((kind, unit, Interval(start: slot.start, end: slot.end)))
+        }
     }
 }
 

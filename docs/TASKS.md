@@ -34,7 +34,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - Backward planning from `serveAt`; steps respect dependencies.
   - Acceptance: a 3-step linear recipe ends exactly at `serveAt`; `serveAt == nil` starts at `now`.
 
-- [ ] **1.3 Multi-dish with resources**
+- [x] **1.3 Multi-dish with resources** (done Nov 28: hands + equipment units, low-hold dish gets last slot; 10 tests incl. (a)–(d), 100% branch coverage)
   - Cook's hands = capacity 1 for hands-on time; equipment counts from `Kitchen`; hands-off steps free the cook.
   - Acceptance: tests for (a) two dishes sharing one burner never overlap on it, (b) hands-on time of two dishes never overlaps, (c) a hands-off simmer lets another dish's prep run in parallel, (d) rice + braise + stir-fry with 2 burners and 1 rice cooker all finish within each dish's `canHoldMin` of `serveAt`.
 
