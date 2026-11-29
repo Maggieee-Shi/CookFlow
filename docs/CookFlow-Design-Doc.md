@@ -140,6 +140,12 @@ Six SwiftData models, all synced through the user's private CloudKit database. S
 
 `ScheduledStep` (not stored separately) = step, start, end, equipment unit assigned. Generated recipes are stored as normal recipes once saved, so the model's output is never trusted unedited.
 
+Implementation notes (task 2.1):
+- CloudKit doesn't keep array order, so `Ingredient` and `Step` carry an `order` field; `Recipe` and `Step` carry a stable `id: UUID`, which the scheduler uses as dish and step id.
+- `Ingredient.category` is an `AisleSection` (produce, meat, dairy, pantry, frozen, other), shared through CookFlowCore.
+- `CookSession` stores servings per recipe, the plan as `[PlannedStep]` (CookFlowCore's copy of `ScheduledStep`), and each step's real start and finish times, so `replan` can resume after the app closes.
+- Enums are stored as raw strings; every attribute has a default and every relationship is optional with an inverse, as CloudKit requires.
+
 ## Code structure and interfaces
 
 One Xcode project with the app target plus four local Swift packages. Feature packages never import each other; they talk through models in `CookFlowCore`.

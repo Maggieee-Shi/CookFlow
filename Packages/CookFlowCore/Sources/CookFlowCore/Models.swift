@@ -1,0 +1,219 @@
+import Foundation
+import SwiftData
+
+// CloudKit rules for every model here: no unique attributes, every attribute has a
+// default or is optional, every relationship is optional and has an inverse.
+// CloudKit doesn't keep array order, so ordered children carry an `order` field.
+// Enums are stored as raw strings so a newer app's values never break an older one.
+
+/// A saved recipe. Owns its ingredients and steps.
+@Model
+public final class Recipe {
+    /// Stable id; the scheduler uses it as the dish id.
+    public var id: UUID = UUID()
+    public var title: String = ""
+    @Attribute(.externalStorage) public var photo: Data?
+    public var servings: Int = 2
+    public var tags: [String] = []
+    public var sourceRaw: String = RecipeSource.text.rawValue
+    public var notes: String = ""
+    public var createdAt: Date = Date()
+
+    @Relationship(deleteRule: .cascade, inverse: \Ingredient.recipe)
+    public var ingredients: [Ingredient]? = []
+    @Relationship(deleteRule: .cascade, inverse: \Step.recipe)
+    public var steps: [Step]? = []
+    @Relationship(inverse: \CookSession.recipes)
+    public var cookSessions: [CookSession]? = []
+
+    public init(
+        title: String,
+        servings: Int = 2,
+        tags: [String] = [],
+        source: RecipeSource = .text,
+        notes: String = "",
+        createdAt: Date = Date()
+    ) {
+        self.title = title
+        self.servings = servings
+        self.tags = tags
+        self.sourceRaw = source.rawValue
+        self.notes = notes
+        self.createdAt = createdAt
+    }
+
+    public var source: RecipeSource {
+        get { RecipeSource(rawValue: sourceRaw) ?? .text }
+        set { sourceRaw = newValue.rawValue }
+    }
+
+    public var orderedIngredients: [Ingredient] {
+        (ingredients ?? []).sorted { $0.order < $1.order }
+    }
+
+    public var orderedSteps: [Step] {
+        (steps ?? []).sorted { $0.order < $1.order }
+    }
+}
+
+/// One ingredient line. Units are normalised for merging in the Shopping package.
+@Model
+public final class Ingredient {
+    public var order: Int = 0
+    public var name: String = ""
+    public var quantity: Double = 0
+    /// e.g. "g", "ml", "tbsp"; nil for a count ("2 eggs").
+    public var unit: String?
+    public var categoryRaw: String = AisleSection.other.rawValue
+    public var isOptional: Bool = false
+    public var recipe: Recipe?
+
+    public init(order: Int, name: String, quantity: Double, unit: String?, category: AisleSection, isOptional: Bool = false) {
+        self.order = order
+        self.name = name
+        self.quantity = quantity
+        self.unit = unit
+        self.categoryRaw = category.rawValue
+        self.isOptional = isOptional
+    }
+
+    public var category: AisleSection {
+        get { AisleSection(rawValue: categoryRaw) ?? .other }
+        set { categoryRaw = newValue.rawValue }
+    }
+}
+
+/// One recipe step, with the timing and equipment the scheduler needs.
+@Model
+public final class Step {
+    /// Stable id; the scheduler uses it as the step id.
+    public var id: UUID = UUID()
+    public var order: Int = 0
+    public var text: String = ""
+    public var durationMin: Int = 1
+    /// Hands-on minutes, at the start of the step.
+    public var activeMin: Int = 0
+    public var equipmentRaw: String?
+    /// How long the result can wait before serving; matters for a dish's last step.
+    public var canHoldMin: Int = 0
+    public var recipe: Recipe?
+
+    @Relationship(inverse: \Step.dependents)
+    public var dependsOn: [Step]? = []
+    public var dependents: [Step]? = []
+
+    public init(
+        order: Int,
+        text: String,
+        durationMin: Int,
+        activeMin: Int = 0,
+        equipment: EquipmentKind? = nil,
+        canHoldMin: Int = 0
+    ) {
+        self.order = order
+        self.text = text
+        self.durationMin = durationMin
+        self.activeMin = activeMin
+        self.equipmentRaw = equipment?.rawValue
+        self.canHoldMin = canHoldMin
+    }
+
+    public var equipment: EquipmentKind? {
+        get { equipmentRaw.flatMap(EquipmentKind.init(rawValue:)) }
+        set { equipmentRaw = newValue?.rawValue }
+    }
+}
+
+/// How many of one kind of equipment the kitchen has. Set at onboarding.
+@Model
+public final class Equipment {
+    public var kindRaw: String = EquipmentKind.burner.rawValue
+    public var count: Int = 0
+
+    public init(kind: EquipmentKind, count: Int) {
+        self.kindRaw = kind.rawValue
+        self.count = count
+    }
+
+    /// nil if the stored kind is one this version doesn't know.
+    public var kind: EquipmentKind? {
+        get { EquipmentKind(rawValue: kindRaw) }
+        set { kindRaw = newValue?.rawValue ?? kindRaw }
+    }
+}
+
+/// Something the user keeps at home; staples are pre-ticked on the shopping list.
+@Model
+public final class PantryItem {
+    public var name: String = ""
+    public var alwaysHave: Bool = false
+    public var lastConfirmed: Date?
+
+    public init(name: String, alwaysHave: Bool = false, lastConfirmed: Date? = nil) {
+        self.name = name
+        self.alwaysHave = alwaysHave
+        self.lastConfirmed = lastConfirmed
+    }
+}
+
+/// A cooking session, saved so a cook can resume after the app closes.
+@Model
+public final class CookSession {
+    public var id: UUID = UUID()
+    public var recipes: [Recipe]? = []
+    public var servingsByRecipe: [RecipeServings] = []
+    /// nil means "start now".
+    public var targetServeAt: Date?
+    public var plan: [PlannedStep] = []
+    public var progress: [StepProgress] = []
+    public var statusRaw: String = CookSessionStatus.planned.rawValue
+    public var createdAt: Date = Date()
+
+    public init(targetServeAt: Date?, createdAt: Date = Date()) {
+        self.targetServeAt = targetServeAt
+        self.createdAt = createdAt
+    }
+
+    public var status: CookSessionStatus {
+        get { CookSessionStatus(rawValue: statusRaw) ?? .planned }
+        set { statusRaw = newValue.rawValue }
+    }
+
+    /// Servings chosen for `recipe`, or the recipe's own servings if none were set.
+    public func servings(for recipe: Recipe) -> Int {
+        servingsByRecipe.first { $0.recipeID == recipe.id }?.servings ?? recipe.servings
+    }
+
+    public func setServings(_ servings: Int, for recipe: Recipe) {
+        servingsByRecipe.removeAll { $0.recipeID == recipe.id }
+        servingsByRecipe.append(RecipeServings(recipeID: recipe.id, servings: servings))
+    }
+
+    public func markStarted(_ stepID: UUID, at date: Date) {
+        update(stepID) { $0.startedAt = date }
+    }
+
+    public func markFinished(_ stepID: UUID, at date: Date) {
+        update(stepID) { $0.finishedAt = date }
+    }
+
+    /// Step id → finish time, for the scheduler's `replan`.
+    public var finished: [UUID: Date] {
+        Dictionary(progress.compactMap { p in p.finishedAt.map { (p.stepID, $0) } }, uniquingKeysWith: max)
+    }
+
+    /// Step id → start time of steps started but not finished, for `replan`.
+    public var inProgress: [UUID: Date] {
+        Dictionary(
+            progress.compactMap { p in p.finishedAt == nil ? p.startedAt.map { (p.stepID, $0) } : nil },
+            uniquingKeysWith: max
+        )
+    }
+
+    private func update(_ stepID: UUID, _ change: (inout StepProgress) -> Void) {
+        var entry = progress.first { $0.stepID == stepID } ?? StepProgress(stepID: stepID, startedAt: nil, finishedAt: nil)
+        change(&entry)
+        progress.removeAll { $0.stepID == stepID }
+        progress.append(entry)
+    }
+}

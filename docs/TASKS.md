@@ -51,7 +51,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 
 ## M2 — Data, library, editor, meal plan (Dec 7 – 13)
 
-- [ ] **2.1 SwiftData models + CloudKit**
+- [x] **2.1 SwiftData models + CloudKit** (done Nov 29: 6 models in CookFlowCore, container `iCloud.app.cookflow.CookFlow` (agreed with Maggie), DEBUG seed; 12 tests. Live sync untested until the developer account exists)
   - Spec: Data model
   - Acceptance: models save and reload; CloudKit container configured; seed 3 sample recipes in DEBUG.
 
