@@ -30,7 +30,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - Implement `SchedulerStep`, `Kitchen`, `ScheduledStep`, `Plan`, `SchedulerError`. Validate input: dependency cycles, missing dependencies, `activeMin > durationMin`, equipment the kitchen lacks.
   - Acceptance: tests cover each error case.
 
-- [ ] **1.2 Single-dish plan**
+- [x] **1.2 Single-dish plan** (done Nov 28: CookScheduler + MockScheduler; 12 planning tests, 100% branch coverage)
   - Backward planning from `serveAt`; steps respect dependencies.
   - Acceptance: a 3-step linear recipe ends exactly at `serveAt`; `serveAt == nil` starts at `now`.
 
