@@ -25,7 +25,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 
 ## M1 — Scheduler engine, no UI (Nov 30 – Dec 6, parallel with Figma)
 
-- [ ] **1.1 Types and validation**
+- [x] **1.1 Types and validation** (done Nov 28: 22 tests, 100% branch coverage of validation; errors carry step IDs)
   - Spec: Multi-dish cooking scheduler, Scheduler API
   - Implement `SchedulerStep`, `Kitchen`, `ScheduledStep`, `Plan`, `SchedulerError`. Validate input: dependency cycles, missing dependencies, `activeMin > durationMin`, equipment the kitchen lacks.
   - Acceptance: tests cover each error case.

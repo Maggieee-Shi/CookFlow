@@ -7,9 +7,9 @@ let package = Package(
     products: [
         .library(name: "Scheduler", targets: ["Scheduler"]),
     ],
-    dependencies: [],
+    dependencies: [.package(path: "../CookFlowCore")],
     targets: [
-        .target(name: "Scheduler", dependencies: []),
-        .testTarget(name: "SchedulerTests", dependencies: ["Scheduler"]),
+        .target(name: "Scheduler", dependencies: ["CookFlowCore"]),
+        .testTarget(name: "SchedulerTests", dependencies: ["Scheduler", "CookFlowCore"]),
     ]
 )

@@ -184,7 +184,21 @@ public struct Plan: Sendable {
     public let serveAt: Date
 }
 
-public enum SchedulerError: Error { case cycle, missingDependency, impossibleEquipment }
+// EquipmentKind lives in CookFlowCore (shared with the Equipment model).
+// Each error names the step(s) at fault so the editor can show it inline.
+public enum SchedulerError: Error, Sendable, Hashable {
+    case duplicateStep(UUID)
+    case missingDependency(step: UUID, missing: UUID)
+    case invalidDuration(step: UUID)  // durationMin <= 0, activeMin < 0, activeMin > durationMin, canHoldMin < 0
+    case impossibleEquipment(step: UUID, kind: EquipmentKind)
+    case cycle([UUID])                // members in input order
+    public var stepIDs: [UUID] { get }
+}
+
+public enum SchedulerValidator {
+    static func problems(in: [SchedulerStep], kitchen: Kitchen) -> [SchedulerError]  // all, for the editor
+    static func validate(_: [SchedulerStep], kitchen: Kitchen) throws               // throws the first
+}
 
 public protocol Scheduling {
     func plan(steps: [SchedulerStep], kitchen: Kitchen,
