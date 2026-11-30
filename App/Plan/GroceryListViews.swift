@@ -221,3 +221,52 @@ struct PantrySheet: View {
         }
     }
 }
+
+/// "Send to Reminders" (one button per provider) with the result above it.
+/// Figma: Screen/MealPlan "Actions".
+struct SendListBar: View {
+    let items: [GroceryItem]
+    let providers: [any GroceryProvider]
+    let sender: GrocerySendViewModel
+
+    var body: some View {
+        VStack(spacing: DesignTokens.Spacing.sm) {
+            switch sender.outcome {
+            case .sent(let message):
+                Label(message, systemImage: "checkmark.circle.fill")
+                    .labelStyle(CompactLabelStyle())
+                    .tokenFont(.footnote)
+                    .foregroundStyle(DesignTokens.Color.statusSuccess)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            case .denied(let message):
+                VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
+                    InlineError(message: message)
+                    ShareLink("Share the list instead", item: GrocerySendViewModel.shareText(items))
+                        .tokenFont(.footnote)
+                        .tint(DesignTokens.Color.accentPrimary)
+                }
+            case .failed(let message):
+                InlineError(message: message)
+            case nil:
+                EmptyView()
+            }
+            ForEach(providers, id: \.id) { provider in
+                Button {
+                    Task { await sender.send(items, to: provider) }
+                } label: {
+                    HStack(spacing: DesignTokens.Spacing.sm) {
+                        if sender.sendingID == provider.id { ProgressView().tint(DesignTokens.Color.textOnAccent) }
+                        Text(GrocerySendViewModel.buttonTitle(for: provider))
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(StickerButtonStyle())
+                .disabled(sender.isSending)
+            }
+        }
+        .padding(.horizontal, DesignTokens.Spacing.lg)
+        .padding(.top, DesignTokens.Spacing.sm)
+        .padding(.bottom, DesignTokens.Spacing.sm)
+        .background(DesignTokens.Color.bgPrimary)
+    }
+}

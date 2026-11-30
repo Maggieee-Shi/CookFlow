@@ -96,7 +96,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - `ShareProvider` returns the list as plain text for `ShareLink`.
   - Acceptance: unit tests with a fake event store; on device the list appears in Reminders; denied permission falls back to share with a clear message.
 
-- [ ] **4.4 Send buttons on the shopping screen** — Figma: [Screen/MealPlan](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=12-226) (Send to Reminders + share icon)
+- [x] **4.4 Send buttons on the shopping screen** — Figma: [Screen/MealPlan](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=12-226) (Send to Reminders + share icon) (done Nov 30: one "Send to …" button per non-share provider from the `groceryProviders` environment list, share icon top right uses `ShareProvider` text; result shown above the button; denied access shows the reason and "Share the list instead"; a store cart's `openURL` result is opened. Checked in the simulator: the permission prompt appears on first send, Don't Allow shows the fallback, and once allowed a CookFlow list with the 4 items appears in Reminders)
   - Acceptance: "Send to Reminders" and "Share" work from the merged list; the screen lists providers from `GroceryProvider` (so a future Instacart or Amazon provider appears without UI changes).
 
 ## M5 — Cooking mode (Dec 28 – Jan 3)

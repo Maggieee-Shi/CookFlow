@@ -1,4 +1,5 @@
 import CookFlowCore
+import Shopping
 import SwiftData
 import SwiftUI
 
@@ -12,23 +13,38 @@ struct PlanView: View {
     @State private var model = PlanViewModel()
     @State private var isPicking = false
     @State private var isShowingPantry = false
+    @State private var sender = GrocerySendViewModel()
+    @Environment(\.groceryProviders) private var providers
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         let session = PlanViewModel.tonight(in: sessions)
         let dishes = PlanViewModel.dishes(of: session)
+        let list = ShoppingList(session: session, pantry: pantry, now: Date())
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
-                    Text("Plan")
-                        .tokenFont(.largeTitle)
-                        .foregroundStyle(DesignTokens.Color.textPrimary)
-                        .accessibilityAddTraits(.isHeader)
+                    HStack {
+                        Text("Plan")
+                            .tokenFont(.largeTitle)
+                            .foregroundStyle(DesignTokens.Color.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
+                        Spacer()
+                        if !list.toBuy.isEmpty {
+                            ShareLink(item: GrocerySendViewModel.shareText(list.toBuy)) {
+                                Image(systemName: "square.and.arrow.up")
+                                    .font(.system(size: 20, weight: .semibold))
+                                    .foregroundStyle(DesignTokens.Color.textPrimary)
+                                    .frame(width: 44, height: 44)
+                            }
+                            .accessibilityLabel("Share shopping list")
+                        }
+                    }
                     if let session, !dishes.isEmpty {
                         Text("Tonight · \(dishes.count == 1 ? "1 dish" : "\(dishes.count) dishes")")
                             .tokenFont(.title3)
                             .foregroundStyle(DesignTokens.Color.textPrimary)
                         DishPills(dishes: dishes, session: session, model: model) { openPicker(session) }
-                        let list = ShoppingList(session: session, pantry: pantry, now: Date())
                         if !list.toBuy.isEmpty {
                             GroceryListCard(list: list) { item in
                                 withAnimation { try? ShoppingList.setAtHome(item.name, true, pantry: pantry, context: context) }
@@ -46,6 +62,15 @@ struct PlanView: View {
                 .padding(.bottom, DesignTokens.Spacing.xl)
             }
             .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
+            .safeAreaInset(edge: .bottom) {
+                if session != nil, !dishes.isEmpty, !list.toBuy.isEmpty {
+                    SendListBar(items: list.toBuy, providers: GrocerySendViewModel.buttonProviders(providers), sender: sender)
+                }
+            }
+            .onChange(of: list.toBuy) { sender.clear() }
+            .onChange(of: sender.urlToOpen) { _, url in
+                if let url { openURL(url); sender.clear() }
+            }
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $isShowingPantry) {
                 PantrySheet(session: session)
