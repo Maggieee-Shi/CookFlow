@@ -14,6 +14,7 @@ struct TonightTimelineView: View {
     @State private var isEditingKitchen = false
     @State private var isPickingTime = false
     @State private var now = Date()
+    @State private var cookingSession: CookSession?
 
     var body: some View {
         let session = PlanViewModel.tonight(in: sessions)
@@ -51,6 +52,7 @@ struct TonightTimelineView: View {
                 }
             }
             .sheet(isPresented: $isEditingKitchen) { KitchenSheet() }
+            .fullScreenCover(item: $cookingSession) { CookingModeView(session: $0) }
             .sheet(isPresented: $isPickingTime) {
                 if let session { ServeTimeSheet(session: session, model: model) }
             }
@@ -84,9 +86,15 @@ struct TonightTimelineView: View {
             }
             TimelineChart(preview: preview)
             Button {
-                try? model.startCooking(preview, session: session, context: context)
+                // Until a step is done, the cook can still pick up the fresh timeline shown here.
+                if session.status != .cooking || !session.progress.contains(where: { $0.finishedAt != nil }) {
+                    session.progress = []
+                    try? model.startCooking(preview, session: session, context: context)
+                }
+                cookingSession = session
             } label: {
-                Text("Start cooking at \(preview.startAt.formatted(date: .omitted, time: .shortened))").frame(maxWidth: .infinity)
+                Text(session.status == .cooking ? "Back to cooking" : "Start cooking at \(preview.startAt.formatted(date: .omitted, time: .shortened))")
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(StickerButtonStyle())
             .padding(.top, DesignTokens.Spacing.sm)

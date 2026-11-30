@@ -1,0 +1,263 @@
+import CookFlowCore
+import SwiftData
+import SwiftUI
+
+/// One step at a time, the next two queued, anything simmering in the background.
+/// Figma: Screen/CookingMode, Screen/CookingMode (Dark).
+struct CookingModeView: View {
+    let session: CookSession
+    @State private var model = CookingViewModel()
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { timeline in
+            let now = timeline.date
+            let snapshot = CookingSnapshot(session: session, now: now)
+            ScrollView {
+                VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
+                    topBar(snapshot)
+                    ProgressSegments(progress: snapshot.progress)
+                    if let current = snapshot.current {
+                        CurrentStepCard(step: current, number: (snapshot.steps.firstIndex(of: current) ?? 0) + 1, total: snapshot.steps.count)
+                        if let remaining = model.remaining(snapshot, now: now) {
+                            TimerRing(remaining: remaining, total: TimeInterval(current.durationMin * 60))
+                                .frame(maxWidth: .infinity)
+                        }
+                        controls
+                    } else if !snapshot.running.isEmpty {
+                        WaitingCard(running: snapshot.running)
+                    }
+                    ForEach(snapshot.running, id: \.step.id) { running in
+                        RunningCard(running: running, now: now)
+                    }
+                    if !snapshot.upNext.isEmpty { UpNextList(steps: snapshot.upNext) }
+                }
+                .padding(.horizontal, DesignTokens.Spacing.lg)
+                .padding(.vertical, DesignTokens.Spacing.sm)
+            }
+            .onChange(of: snapshot.isFinished) { _, finished in
+                if finished { model.finishIfDone(session, now: now); try? context.save(); dismiss() }
+            }
+            .onChange(of: snapshot.current?.id) { _, _ in
+                if let step = snapshot.current {
+                    AccessibilityNotification.Announcement("Next: \(step.dishTitle). \(step.text)").post()
+                }
+            }
+        }
+        .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = true
+            model.begin(session, context: context)
+        }
+        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    private func topBar(_ snapshot: CookingSnapshot) -> some View {
+        HStack {
+            Button { dismiss() } label: {
+                Label("Timeline", systemImage: "chevron.left")
+                    .labelStyle(CompactLabelStyle())
+                    .tokenFont(.body)
+                    .foregroundStyle(DesignTokens.Color.accentPrimary)
+            }
+            .accessibilityLabel("Back to timeline")
+            Spacer()
+            let behind = snapshot.minutesBehind >= 2
+            let color = behind ? DesignTokens.Color.statusWarning : DesignTokens.Color.statusSuccess
+            Label(snapshot.statusText { $0.formatted(date: .omitted, time: .shortened) }, systemImage: behind ? "clock" : "checkmark")
+                .labelStyle(CompactLabelStyle())
+                .tokenFont(.footnote)
+                .foregroundStyle(color)
+                .padding(.horizontal, DesignTokens.Spacing.md)
+                .padding(.vertical, DesignTokens.Spacing.xs + 2)
+                .background(color.opacity(0.15), in: Capsule())
+        }
+    }
+
+    private var controls: some View {
+        HStack(spacing: DesignTokens.Spacing.md) {
+            Button(model.isPaused ? "Resume" : "Pause") { model.togglePause() }
+                .buttonStyle(StickerButtonStyle(kind: .secondary))
+                .accessibilityHint(model.isPaused ? "Restarts the step timer" : "Stops the step timer")
+            Button {
+                withAnimation(reduceMotion ? nil : .snappy) { model.next(session, context: context) }
+            } label: {
+                Text("Done, next step").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(StickerButtonStyle())
+        }
+    }
+}
+
+/// One bar per step; filled once the step has started.
+private struct ProgressSegments: View {
+    let progress: [Bool]
+
+    var body: some View {
+        HStack(spacing: DesignTokens.Spacing.xs) {
+            ForEach(Array(progress.enumerated()), id: \.offset) { _, started in
+                Capsule()
+                    .fill(started ? DesignTokens.Color.accentPrimary : DesignTokens.Color.borderDefault)
+                    .frame(height: 4)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Step \(progress.filter { $0 }.count) of \(progress.count)")
+    }
+}
+
+private struct CurrentStepCard: View {
+    let step: CookingStep
+    let number: Int
+    let total: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.md) {
+            HStack(spacing: DesignTokens.Spacing.sm) {
+                Text(step.dishEmoji)
+                Text(step.dishTitle)
+            }
+            .tokenFont(.subheadline)
+            .foregroundStyle(DesignTokens.Color.textSecondary)
+            Text(step.text)
+                .tokenFont(.stepDisplay)
+                .foregroundStyle(DesignTokens.Color.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let equipment = step.equipmentLabel {
+                Label(equipment, systemImage: "flame")
+                    .labelStyle(CompactLabelStyle())
+                    .tokenFont(.footnote)
+                    .foregroundStyle(DesignTokens.Color.textSecondary)
+                    .padding(.horizontal, DesignTokens.Spacing.md)
+                    .padding(.vertical, DesignTokens.Spacing.xs + 2)
+                    .background(DesignTokens.Color.bgSurfaceSecondary, in: Capsule())
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DesignTokens.Spacing.xl)
+        .sticker(cornerRadius: DesignTokens.Radius.lg, fill: DesignTokens.Color.bgSurface)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Step \(number) of \(total), \(step.dishTitle). \(step.text)\(step.equipmentLabel.map { ". \($0)" } ?? "")")
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+private struct TimerRing: View {
+    let remaining: TimeInterval
+    let total: TimeInterval
+
+    var body: some View {
+        let fraction = total > 0 ? max(0, min(1, remaining / total)) : 0
+        ZStack {
+            Circle().stroke(DesignTokens.Color.borderDefault, lineWidth: 12)
+            Circle()
+                .trim(from: 0, to: fraction)
+                .stroke(remaining < 0 ? DesignTokens.Color.statusWarning : DesignTokens.Color.accentPrimary,
+                        style: StrokeStyle(lineWidth: 12, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text(CookingViewModel.clock(remaining))
+                .tokenFont(.timer)
+                .monospacedDigit()
+                .foregroundStyle(remaining < 0 ? DesignTokens.Color.statusWarning : DesignTokens.Color.textPrimary)
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+                .padding(DesignTokens.Spacing.xl)
+        }
+        .frame(width: 190, height: 190)
+        .accessibilityElement()
+        .accessibilityLabel(remaining >= 0
+            ? "\(Int(remaining) / 60) minutes \(Int(remaining) % 60) seconds left"
+            : "\(Int(-remaining) / 60) minutes over")
+    }
+}
+
+/// A step finishing by itself: "Rice cooker · Steamed rice  31 min left".
+private struct RunningCard: View {
+    let running: CookingSnapshot.Running
+    let now: Date
+
+    var body: some View {
+        let step = running.step
+        let left = max(0, running.endsAt.timeIntervalSince(now))
+        let total = max(1, TimeInterval(step.durationMin * 60))
+        let title = [step.equipmentLabel, step.dishTitle].compactMap { $0 }.joined(separator: " · ")
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.sm) {
+            HStack(spacing: DesignTokens.Spacing.sm) {
+                Text(step.dishEmoji)
+                Text(title).foregroundStyle(DesignTokens.Color.textPrimary).lineLimit(1)
+                Spacer()
+                Text(left >= 60 ? "\(Int((left / 60).rounded(.up))) min left" : "under a minute")
+                    .foregroundStyle(DesignTokens.Color.statusWarning)
+            }
+            .tokenFont(.subheadline)
+            ProgressView(value: 1 - min(1, left / total))
+                .tint(DesignTokens.Color.statusWarning)
+        }
+        .padding(DesignTokens.Spacing.lg)
+        .sticker(cornerRadius: DesignTokens.Radius.md, fill: DishTint.forEmoji(step.dishEmoji).softColor)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title), \(Int((left / 60).rounded(.up))) minutes left")
+    }
+}
+
+/// Shown when the cook has nothing to do but wait.
+private struct WaitingCard: View {
+    let running: [CookingSnapshot.Running]
+
+    var body: some View {
+        let last = running.max { $0.endsAt < $1.endsAt }
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.sm) {
+            Text("Nothing to do right now")
+                .tokenFont(.stepDisplay)
+                .foregroundStyle(DesignTokens.Color.textPrimary)
+            if let last {
+                Text("Waiting for \(last.step.dishTitle). Next step at \(last.endsAt.formatted(date: .omitted, time: .shortened)).")
+                    .tokenFont(.body)
+                    .foregroundStyle(DesignTokens.Color.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DesignTokens.Spacing.xl)
+        .sticker(cornerRadius: DesignTokens.Radius.lg, fill: DesignTokens.Color.bgSurface)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct UpNextList: View {
+    let steps: [CookingStep]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.sm) {
+            Text("UP NEXT")
+                .tokenFont(.caption)
+                .foregroundStyle(DesignTokens.Color.textSecondary)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(steps) { step in
+                HStack(alignment: .firstTextBaseline, spacing: DesignTokens.Spacing.md) {
+                    Text(step.plannedStart.formatted(date: .omitted, time: .shortened))
+                        .tokenFont(.headline)
+                        .foregroundStyle(DesignTokens.Color.textPrimary)
+                    Text(step.dishEmoji)
+                    Text(step.text)
+                        .tokenFont(.body)
+                        .foregroundStyle(DesignTokens.Color.textPrimary)
+                        .lineLimit(2)
+                    Spacer(minLength: DesignTokens.Spacing.sm)
+                    Text(step.isHandsOff ? "hands-off \(step.durationMin) min" : "\(step.durationMin) min")
+                        .tokenFont(.footnote)
+                        .foregroundStyle(DesignTokens.Color.textTertiary)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("At \(step.plannedStart.formatted(date: .omitted, time: .shortened)), \(step.dishTitle): \(step.text). \(step.durationMin) minutes\(step.isHandsOff ? ", mostly hands-off" : "")")
+            }
+        }
+    }
+}
+
+#Preview("Cooking") {
+    let container = PreviewStore.sample()
+    let session = PreviewStore.cookingSession(in: container)
+    return CookingModeView(session: session).modelContainer(container)
+}

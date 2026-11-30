@@ -1,0 +1,161 @@
+import CookFlowCore
+import Foundation
+import Observation
+import SwiftData
+
+/// One step as cooking mode shows it.
+struct CookingStep: Identifiable, Equatable {
+    let id: UUID
+    let text: String
+    let dishTitle: String
+    let dishEmoji: String
+    let equipment: EquipmentKind?
+    let equipmentUnit: Int?
+    let plannedStart: Date
+    let plannedEnd: Date
+    let durationMin: Int
+    let activeMin: Int
+
+    /// "Burner 1", "Rice cooker"; nil when no equipment.
+    var equipmentLabel: String? {
+        guard let equipment else { return nil }
+        let name = equipment.displayName.prefix(1).uppercased() + equipment.displayName.dropFirst()
+        return equipmentUnit.map { "\(name) \($0 + 1)" } ?? name
+    }
+
+    var isHandsOff: Bool { activeMin < durationMin }
+}
+
+/// Where a cook session is right now: worked out from its saved plan and progress.
+///
+/// Progress uses `StepProgress` only: a started step without `finishedAt` is the
+/// one in front of the cook; a step whose `finishedAt` is still in the future is
+/// running by itself (simmering, in the rice cooker); a past `finishedAt` is done.
+struct CookingSnapshot: Equatable {
+    struct Running: Equatable {
+        let step: CookingStep
+        let endsAt: Date
+    }
+
+    let steps: [CookingStep]
+    let current: CookingStep?
+    let currentStartedAt: Date?
+    let running: [Running]
+    let upNext: [CookingStep]
+    /// One flag per step, in plan order: started or done.
+    let progress: [Bool]
+    let serveAt: Date?
+    /// How far behind the plan the current step started, in whole minutes.
+    let minutesBehind: Int
+
+    var isFinished: Bool { !steps.isEmpty && current == nil && running.isEmpty && upNext.isEmpty }
+
+    @MainActor
+    init(session: CookSession, now: Date) {
+        let byID = Dictionary(
+            (session.recipes ?? []).flatMap { recipe in recipe.orderedSteps.map { ($0.id, ($0, recipe)) } },
+            uniquingKeysWith: { first, _ in first }
+        )
+        let steps = session.plan.sorted { ($0.start, $0.end) < ($1.start, $1.end) }.compactMap { planned -> CookingStep? in
+            guard let (step, recipe) = byID[planned.stepID] else { return nil }
+            return CookingStep(
+                id: step.id, text: step.text, dishTitle: recipe.title, dishEmoji: recipe.emoji,
+                equipment: step.equipment, equipmentUnit: planned.equipmentUnit,
+                plannedStart: planned.start, plannedEnd: planned.end,
+                durationMin: step.durationMin, activeMin: step.activeMin
+            )
+        }
+        let progress = Dictionary(session.progress.map { ($0.stepID, $0) }, uniquingKeysWith: { _, last in last })
+        let current = steps.first { progress[$0.id]?.startedAt != nil && progress[$0.id]?.finishedAt == nil }
+        self.steps = steps
+        self.current = current
+        currentStartedAt = current.flatMap { progress[$0.id]?.startedAt }
+        running = steps.compactMap { step in
+            guard let end = progress[step.id]?.finishedAt, end > now else { return nil }
+            return Running(step: step, endsAt: end)
+        }
+        upNext = Array(steps.filter { progress[$0.id]?.startedAt == nil }.prefix(2))
+        self.progress = steps.map { progress[$0.id]?.startedAt != nil }
+        serveAt = session.targetServeAt ?? steps.map(\.plannedEnd).max()
+        if let current, let started = currentStartedAt {
+            minutesBehind = max(0, Int(started.timeIntervalSince(current.plannedStart) / 60))
+        } else {
+            minutesBehind = 0
+        }
+    }
+
+    /// "On time · serve 7:00" or "8 min behind · serve 7:00".
+    func statusText(formatter: (Date) -> String) -> String {
+        let serve = serveAt.map { " · serve \(formatter($0))" } ?? ""
+        return (minutesBehind >= 2 ? "\(minutesBehind) min behind" : "On time") + serve
+    }
+}
+
+/// Moves a cook session forward: start, done/next, pause.
+@MainActor
+@Observable
+final class CookingViewModel {
+    /// Pause is kept in memory for now; timers that survive the app closing come with 5.2/5.5.
+    private(set) var pausedAt: Date?
+    private(set) var pausedSeconds: TimeInterval = 0
+
+    var isPaused: Bool { pausedAt != nil }
+
+    /// Starts the first step if nothing has started yet.
+    func begin(_ session: CookSession, context: ModelContext, now: Date = Date()) {
+        guard session.progress.allSatisfy({ $0.startedAt == nil }) else { return }
+        let snapshot = CookingSnapshot(session: session, now: now)
+        guard let first = snapshot.upNext.first else { return }
+        session.status = .cooking
+        session.markStarted(first.id, at: now)
+        try? context.save()
+    }
+
+    /// Finishes the current step and starts the next. A step with hands-off time left
+    /// keeps running in the background until its time is up. When nothing is left,
+    /// the session is finished.
+    func next(_ session: CookSession, context: ModelContext, now: Date = Date()) {
+        let snapshot = CookingSnapshot(session: session, now: now)
+        if let current = snapshot.current, let started = snapshot.currentStartedAt {
+            let plannedEnd = started.addingTimeInterval(TimeInterval(current.durationMin * 60) + pausedSeconds)
+            session.markFinished(current.id, at: current.isHandsOff ? max(now, plannedEnd) : now)
+        }
+        pausedAt = nil
+        pausedSeconds = 0
+        if let next = snapshot.upNext.first {
+            session.markStarted(next.id, at: now)
+        }
+        finishIfDone(session, now: now)
+        try? context.save()
+    }
+
+    /// Marks the session finished once every step is done and nothing is running.
+    func finishIfDone(_ session: CookSession, now: Date = Date()) {
+        if CookingSnapshot(session: session, now: now).isFinished, session.status == .cooking {
+            session.status = .finished
+        }
+    }
+
+    func togglePause(now: Date = Date()) {
+        if let pausedAt {
+            pausedSeconds += now.timeIntervalSince(pausedAt)
+            self.pausedAt = nil
+        } else {
+            pausedAt = now
+        }
+    }
+
+    /// Time left on the current step (negative when over), honouring pauses.
+    func remaining(_ snapshot: CookingSnapshot, now: Date) -> TimeInterval? {
+        guard let current = snapshot.current, let started = snapshot.currentStartedAt else { return nil }
+        let clock = pausedAt ?? now
+        let elapsed = clock.timeIntervalSince(started) - pausedSeconds
+        return TimeInterval(current.durationMin * 60) - elapsed
+    }
+
+    /// "6:42", "-1:05".
+    static func clock(_ seconds: TimeInterval) -> String {
+        let total = Int(abs(seconds).rounded(.down))
+        return "\(seconds < 0 ? "-" : "")\(total / 60):\(String(format: "%02d", total % 60))"
+    }
+}
