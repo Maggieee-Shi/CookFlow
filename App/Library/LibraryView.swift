@@ -8,8 +8,8 @@ struct LibraryView: View {
     @Query private var sessions: [CookSession]
     @State private var model = LibraryViewModel()
 
-    /// Opens capture (task 3.2); does nothing until that screen exists.
-    var onAddRecipe: () -> Void = {}
+    /// Typing a recipe by hand; task 3.2 puts the capture choices in front of it.
+    @State private var isAddingRecipe = false
     /// Opens tonight's timeline (task 2.6); does nothing until that screen exists.
     var onOpenTonight: () -> Void = {}
 
@@ -55,6 +55,9 @@ struct LibraryView: View {
             .scrollDismissesKeyboard(.immediately)
             .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $isAddingRecipe) {
+                RecipeEditorView(draft: .blank())
+            }
             .navigationDestination(for: UUID.self) { id in
                 if let recipe = recipes.first(where: { $0.id == id }) {
                     RecipeDetailView(recipe: recipe)
@@ -70,7 +73,7 @@ struct LibraryView: View {
                 .foregroundStyle(DesignTokens.Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            Button(action: onAddRecipe) {
+            Button { isAddingRecipe = true } label: {
                 Image(systemName: "plus")
             }
             .buttonStyle(StickerCircleButtonStyle())
@@ -92,7 +95,7 @@ struct LibraryView: View {
                 .tokenFont(.body)
                 .foregroundStyle(DesignTokens.Color.textSecondary)
                 .multilineTextAlignment(.center)
-            Button("Add your first recipe", action: onAddRecipe)
+            Button("Add your first recipe") { isAddingRecipe = true }
                 .buttonStyle(StickerButtonStyle())
         }
         .frame(maxWidth: .infinity)

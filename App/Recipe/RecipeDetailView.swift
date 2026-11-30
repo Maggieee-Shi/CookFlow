@@ -7,6 +7,7 @@ struct RecipeDetailView: View {
     @State private var model: RecipeDetailViewModel
     @State private var shareImage: Image?
     @State private var addError: String?
+    @State private var isEditing = false
     @Query private var sessions: [CookSession]
     @Environment(\.modelContext) private var context
 
@@ -30,16 +31,24 @@ struct RecipeDetailView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .tint(DesignTokens.Color.textPrimary)
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Edit", systemImage: "pencil") { isEditing = true }
+                    .tint(DesignTokens.Color.textPrimary)
+            }
             if let shareImage {
                 ToolbarItem(placement: .topBarTrailing) {
                     ShareLink(item: shareImage, preview: SharePreview(model.recipe.title, image: shareImage)) {
                         Image(systemName: "square.and.arrow.up")
                     }
+                    .tint(DesignTokens.Color.textPrimary)
                     .accessibilityLabel("Share recipe card")
                 }
             }
         }
-        .task { shareImage = ShareCardRenderer.image(for: model.recipe, minutes: model.minutes) }
+        .task(id: model.recipe.title) { shareImage = ShareCardRenderer.image(for: model.recipe, minutes: model.minutes) }
+        .sheet(isPresented: $isEditing, onDismiss: { model = RecipeDetailViewModel(recipe: model.recipe) }) {
+            RecipeEditorView(recipe: model.recipe)
+        }
         .alert("Couldn't add to tonight", isPresented: .constant(addError != nil)) {
             Button("OK") { addError = nil }
         } message: {
