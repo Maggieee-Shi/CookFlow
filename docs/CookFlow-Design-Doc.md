@@ -250,6 +250,7 @@ public struct GroceryItem: Sendable, Hashable {
 public enum GroceryResult: Sendable {
     case exported(listName: String)  // e.g. Reminders
     case openURL(URL)                // future store carts
+    case share(text: String)         // plain text for the share sheet (added Nov 30, approved)
 }
 
 public protocol GroceryProvider: Sendable {

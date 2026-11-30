@@ -78,9 +78,9 @@ final class RecipeDetailViewModel {
 
     // MARK: Tonight
 
-    /// The meal plan being put together: the newest planned session.
-    static func tonightSession(in sessions: [CookSession]) -> CookSession? {
-        sessions.filter { $0.status == .planned }.max { $0.createdAt < $1.createdAt }
+    /// Tonight's meal (see `Tonight`).
+    static func tonightSession(in sessions: [CookSession], now: Date = Date()) -> CookSession? {
+        Tonight.session(in: sessions, now: now)
     }
 
     func isInTonight(_ sessions: [CookSession]) -> Bool {
@@ -92,7 +92,7 @@ final class RecipeDetailViewModel {
     @discardableResult
     func addToTonight(sessions: [CookSession], context: ModelContext, now: Date = Date()) throws -> AddResult {
         let session: CookSession
-        if let existing = Self.tonightSession(in: sessions) {
+        if let existing = Tonight.editablePlan(in: sessions, now: now) {
             session = existing
         } else {
             session = CookSession(targetServeAt: nil, createdAt: now)

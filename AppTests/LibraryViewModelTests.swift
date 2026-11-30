@@ -121,14 +121,16 @@ struct LibraryViewModelTests {
         let end = Date(timeIntervalSinceReferenceDate: 900_000)
         let plan = [PlannedStep(stepID: UUID(), start: end.addingTimeInterval(-600), end: end, equipmentUnit: nil)]
         let s = session(.cooking, serveAt: nil, plan: plan, recipes: [recipes[0]])
-        #expect(model.tonight(from: [s])?.readyAt == end)
-        #expect(model.tonight(from: [s])?.dishCount == 1)
+        #expect(model.tonight(from: [s], now: end)?.readyAt == end)
+        #expect(model.tonight(from: [s], now: end)?.dishCount == 1)
     }
 
-    @Test("a session with neither serve time nor plan shows no card")
+    @Test("a plan with neither serve time nor timeline still shows, without a time")
     func noServeInfo() {
         let s = session(.planned, serveAt: nil, recipes: recipes)
-        #expect(model.tonight(from: [s]) == nil)
+        #expect(model.tonight(from: [s])?.dishCount == 3)
+        #expect(model.tonight(from: [s])?.readyAt == nil)
+        #expect(model.tonight(from: [session(.planned, serveAt: nil, recipes: [])]) == nil)
     }
 
     @Test("the newest active session wins")

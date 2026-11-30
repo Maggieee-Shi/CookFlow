@@ -28,7 +28,8 @@ struct RecipeCardModel: Identifiable, Hashable, Sendable {
 struct TonightModel: Equatable, Sendable {
     let emojis: [String]
     let dishCount: Int
-    let readyAt: Date
+    /// Serve time, or when the started plan ends; nil for a plan with neither.
+    let readyAt: Date?
 }
 
 @MainActor
@@ -68,14 +69,10 @@ final class LibraryViewModel {
         )
     }
 
-    /// The most recent planned or running session, if it has a serve time.
-    func tonight(from sessions: [CookSession]) -> TonightModel? {
-        let active = sessions
-            .filter { $0.status == .planned || $0.status == .cooking }
-            .max { $0.createdAt < $1.createdAt }
-        guard let session = active else { return nil }
+    /// Tonight's meal (see `Tonight`), if it has any dishes.
+    func tonight(from sessions: [CookSession], now: Date = Date()) -> TonightModel? {
+        guard let session = Tonight.session(in: sessions, now: now), !(session.recipes ?? []).isEmpty else { return nil }
         let readyAt = session.targetServeAt ?? session.plan.map(\.end).max()
-        guard let readyAt else { return nil }
         let recipes = (session.recipes ?? []).sorted { $0.title < $1.title }
         return TonightModel(emojis: recipes.map(\.emoji), dishCount: recipes.count, readyAt: readyAt)
     }

@@ -9,9 +9,9 @@ import SwiftData
 final class PlanViewModel {
     static let maxDishes = RecipeDetailViewModel.maxDishesTonight
 
-    /// The newest planned session, if any.
-    static func tonight(in sessions: [CookSession]) -> CookSession? {
-        RecipeDetailViewModel.tonightSession(in: sessions)
+    /// Tonight's meal (see `Tonight`).
+    static func tonight(in sessions: [CookSession], now: Date = Date()) -> CookSession? {
+        Tonight.session(in: sessions, now: now)
     }
 
     /// Dishes in a stable order (CloudKit doesn't keep relationship order).
@@ -42,7 +42,7 @@ final class PlanViewModel {
     /// Makes tonight's dishes match `picked`, creating the plan if needed. New dishes
     /// start at their own servings.
     func applyPicks(from recipes: [Recipe], sessions: [CookSession], context: ModelContext, now: Date = Date()) throws {
-        let session = Self.tonight(in: sessions) ?? {
+        let session = Tonight.editablePlan(in: sessions, now: now) ?? {
             let s = CookSession(targetServeAt: nil, createdAt: now)
             context.insert(s)
             return s

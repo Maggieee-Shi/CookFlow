@@ -193,6 +193,7 @@ struct PlanViewModelTests {
         try model.startCooking(preview, session: tonight, context: context)
         #expect(tonight.status == .cooking)
         #expect(tonight.plan.count == 2)
-        #expect(PlanViewModel.tonight(in: try sessions()) == nil)
+        // Still tonight's meal while it cooks, so Recipes and Plan agree.
+        #expect(PlanViewModel.tonight(in: try sessions())?.id == tonight.id)
     }
 }

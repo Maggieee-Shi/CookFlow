@@ -41,10 +41,10 @@ struct PlanView: View {
                         }
                     }
                     if let session, !dishes.isEmpty {
-                        Text("Tonight · \(dishes.count == 1 ? "1 dish" : "\(dishes.count) dishes")")
+                        Text("\(session.status == .cooking ? "Cooking now" : "Tonight") · \(dishes.count == 1 ? "1 dish" : "\(dishes.count) dishes")")
                             .tokenFont(.title3)
                             .foregroundStyle(DesignTokens.Color.textPrimary)
-                        DishPills(dishes: dishes, session: session, model: model) { openPicker(session) }
+                        DishPills(dishes: dishes, session: session, model: model, isEditable: session.status == .planned) { openPicker(session) }
                         if !list.toBuy.isEmpty {
                             GroceryListCard(list: list) { item in
                                 withAnimation { try? ShoppingList.setAtHome(item.name, true, pantry: pantry, context: context) }
@@ -94,31 +94,31 @@ struct DishPills: View {
     let dishes: [Recipe]
     let session: CookSession
     let model: PlanViewModel
+    /// False while the meal is cooking: its dishes are fixed.
+    var isEditable = true
     let onAdd: () -> Void
     @Environment(\.modelContext) private var context
 
     var body: some View {
         FlowLayout(spacing: DesignTokens.Spacing.sm) {
             ForEach(dishes) { recipe in
-                Menu {
-                    Button("More servings", systemImage: "plus") { model.changeServings(of: recipe, by: 1, in: session, context: context) }
-                    Button("Fewer servings", systemImage: "minus") { model.changeServings(of: recipe, by: -1, in: session, context: context) }
-                    Button("Remove from tonight", systemImage: "trash", role: .destructive) { model.remove(recipe, from: session, context: context) }
-                } label: {
-                    HStack(spacing: DesignTokens.Spacing.sm) {
-                        Text(recipe.emoji)
-                        Text(recipe.title).foregroundStyle(DesignTokens.Color.textPrimary).lineLimit(1)
-                        Text("×\(session.servings(for: recipe))").foregroundStyle(DesignTokens.Color.textSecondary)
+                if isEditable {
+                    Menu {
+                        Button("More servings", systemImage: "plus") { model.changeServings(of: recipe, by: 1, in: session, context: context) }
+                        Button("Fewer servings", systemImage: "minus") { model.changeServings(of: recipe, by: -1, in: session, context: context) }
+                        Button("Remove from tonight", systemImage: "trash", role: .destructive) { model.remove(recipe, from: session, context: context) }
+                    } label: {
+                        pill(for: recipe)
                     }
-                    .tokenFont(.subheadline)
-                    .padding(.horizontal, DesignTokens.Spacing.md)
-                    .padding(.vertical, DesignTokens.Spacing.sm)
-                    .background(DishTint.forEmoji(recipe.emoji).softColor, in: Capsule())
+                    .accessibilityLabel(label(for: recipe))
+                    .accessibilityHint("Change servings or remove")
+                } else {
+                    pill(for: recipe)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(label(for: recipe))
                 }
-                .accessibilityLabel("\(recipe.title), \(session.servings(for: recipe)) servings")
-                .accessibilityHint("Change servings or remove")
             }
-            if dishes.count < PlanViewModel.maxDishes {
+            if isEditable, dishes.count < PlanViewModel.maxDishes {
                 Button(action: onAdd) {
                     Label("Add", systemImage: "plus")
                         .labelStyle(CompactLabelStyle())
@@ -131,6 +131,22 @@ struct DishPills: View {
                 .accessibilityLabel("Add dishes")
             }
         }
+    }
+
+    private func pill(for recipe: Recipe) -> some View {
+        HStack(spacing: DesignTokens.Spacing.sm) {
+            Text(recipe.emoji)
+            Text(recipe.title).foregroundStyle(DesignTokens.Color.textPrimary).lineLimit(1)
+            Text("×\(session.servings(for: recipe))").foregroundStyle(DesignTokens.Color.textSecondary)
+        }
+        .tokenFont(.subheadline)
+        .padding(.horizontal, DesignTokens.Spacing.md)
+        .padding(.vertical, DesignTokens.Spacing.sm)
+        .background(DishTint.forEmoji(recipe.emoji).softColor, in: Capsule())
+    }
+
+    private func label(for recipe: Recipe) -> String {
+        "\(recipe.title), \(session.servings(for: recipe)) servings"
     }
 }
 
