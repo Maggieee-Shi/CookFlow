@@ -27,3 +27,13 @@ Package tests:
 ```bash
 for p in Packages/*/; do swift test --package-path "$p"; done
 ```
+
+## Design tokens
+
+Colors, spacing, radii and text styles come from the Figma variables, recorded in `docs/design-tokens.json`. After changing that file, regenerate the asset catalog colors and `App/DesignTokens.swift`:
+
+```bash
+python3 scripts/generate_design_tokens.py
+```
+
+CI runs the same script with `--check` and fails if the generated files are out of date. In views, use `DesignTokens.Color.*`, `DesignTokens.Spacing.*`, `DesignTokens.Radius.*` and `.tokenFont(.headline)`; never raw hex values or font sizes.

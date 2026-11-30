@@ -1,0 +1,53 @@
+{
+  "source": "Figma file C5eTORrYeJVbrZJJZwkeuF (CookFlow — Design proposal v1), variables and text styles as of 2026-11-29",
+  "theme": "Cartoon kitchen on white",
+  "colors": {
+    "bg/primary":            { "light": "#FFFFFF", "dark": "#1E1712" },
+    "bg/surface":            { "light": "#FFFFFF", "dark": "#2A211A" },
+    "bg/surface-secondary":  { "light": "#F6F1EA", "dark": "#3A2E24" },
+    "text/primary":          { "light": "#3B2A20", "dark": "#FFF4E3" },
+    "text/secondary":        { "light": "#7A6352", "dark": "#CDB8A3" },
+    "text/tertiary":         { "light": "#B09A87", "dark": "#8E7866" },
+    "text/on-accent":        { "light": "#FFFFFF", "dark": "#FFFFFF" },
+    "border/default":        { "light": "#EFE6DA", "dark": "#4A3B2F" },
+    "accent/primary":        { "light": "#E8553E", "dark": "#FF6B4F" },
+    "accent/soft":           { "light": "#FFE6DD", "dark": "#4A2A22" },
+    "accent/highlight":      { "light": "#3E8E5A", "dark": "#7CC47C" },
+    "accent/highlight-soft": { "light": "#DDF0D8", "dark": "#24361F" },
+    "status/success":        { "light": "#3E8E5A", "dark": "#7CC47C" },
+    "status/warning":        { "light": "#E0A21A", "dark": "#F2BE4A" },
+    "dish/1":                { "light": "#E6A23C", "dark": "#F2B85A" },
+    "dish/2":                { "light": "#D8644E", "dark": "#F08068" },
+    "dish/3":                { "light": "#5FA35F", "dark": "#82C482" },
+    "dish/4":                { "light": "#4C8FC4", "dark": "#78B1DE" },
+    "dish/1-soft":           { "light": "#FCEBC9", "dark": "#3D2F18" },
+    "dish/2-soft":           { "light": "#F9DAD2", "dark": "#40241D" },
+    "dish/3-soft":           { "light": "#DDEFD8", "dark": "#22351F" },
+    "dish/4-soft":           { "light": "#D9E9F6", "dark": "#1C2C3A" },
+    "outline":               { "light": "#3B2A20", "dark": "#0E0906" },
+    "shadow/hard":           { "light": "#3B2A20", "dark": "#0E0906" }
+  },
+  "accentColor": "accent/primary",
+  "spacing": { "xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24, "xxl": 32 },
+  "radius": { "sm": 8, "md": 14, "lg": 22, "full": 999 },
+  "sticker": {
+    "outlineWidth": 2,
+    "shadowOffset": 3,
+    "note": "Cards, buttons and chips get an `outline` stroke and a hard `shadow/hard` drop shadow (no blur) offset downward."
+  },
+  "textStyles": [
+    { "name": "largeTitle",  "figma": "Large Title",  "figmaFont": "Nunito Black",       "size": 36, "lineHeight": 42, "weight": "black",    "design": "rounded", "relativeTo": "largeTitle" },
+    { "name": "title2",      "figma": "Title 2",      "figmaFont": "Nunito ExtraBold",   "size": 26, "lineHeight": 32, "weight": "heavy",    "design": "rounded", "relativeTo": "title2" },
+    { "name": "title3",      "figma": "Title 3",      "figmaFont": "Nunito ExtraBold",   "size": 21, "lineHeight": 26, "weight": "heavy",    "design": "rounded", "relativeTo": "title3" },
+    { "name": "headline",    "figma": "Headline",     "figmaFont": "Nunito ExtraBold",   "size": 17, "lineHeight": 22, "weight": "heavy",    "design": "rounded", "relativeTo": "headline" },
+    { "name": "body",        "figma": "Body",         "figmaFont": "Inter Regular",      "size": 17, "lineHeight": 22, "weight": "regular",  "design": "default", "relativeTo": "body" },
+    { "name": "callout",     "figma": "Callout",      "figmaFont": "Inter Regular",      "size": 16, "lineHeight": 21, "weight": "regular",  "design": "default", "relativeTo": "callout" },
+    { "name": "subheadline", "figma": "Subheadline",  "figmaFont": "Inter Regular",      "size": 15, "lineHeight": 20, "weight": "regular",  "design": "default", "relativeTo": "subheadline" },
+    { "name": "footnote",    "figma": "Footnote",     "figmaFont": "Inter Regular",      "size": 13, "lineHeight": 18, "weight": "regular",  "design": "default", "relativeTo": "footnote" },
+    { "name": "caption",     "figma": "Caption",      "figmaFont": "Inter Medium",       "size": 12, "lineHeight": 16, "weight": "medium",   "design": "default", "relativeTo": "caption" },
+    { "name": "stepDisplay", "figma": "Step Display", "figmaFont": "Nunito ExtraBold",   "size": 28, "lineHeight": 34, "weight": "heavy",    "design": "rounded", "relativeTo": "title" },
+    { "name": "timer",       "figma": "Timer",        "figmaFont": "Nunito ExtraBold",   "size": 60, "lineHeight": 64, "weight": "heavy",    "design": "rounded", "relativeTo": "largeTitle", "monospacedDigits": true }
+  ],
+  "fontNote": "Figma uses Nunito and Inter because SF Pro can't render there. In the app: Nunito → SF Pro Rounded, Inter → SF Pro (the system font).",
+  "omitted": { "shadow/soft": "Transparent in both modes; only the removed Pastel theme used it." }
+}

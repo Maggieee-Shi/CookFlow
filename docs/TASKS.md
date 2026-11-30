@@ -55,7 +55,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - Spec: Data model
   - Acceptance: models save and reload; CloudKit container configured; seed 3 sample recipes in DEBUG.
 
-- [ ] **2.2 Design tokens**
+- [x] **2.2 Design tokens** (done Nov 29: `docs/design-tokens.json` → generated asset catalog colors + `App/DesignTokens.swift`; all 50 light/dark color values verified in the compiled catalog; CI checks the generated files)
   - Figma: (variables) [Color, Dimension collections and text styles](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=2-6) — Cartoon kitchen theme, modes Light/Dark
   - Acceptance: `DesignTokens.swift` and asset catalog match Figma variables in light and dark mode.
 
