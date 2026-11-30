@@ -84,7 +84,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 
 ## M4 — Pantry + grocery list (Dec 21 – 27)
 
-- [ ] **4.1 Ingredient merge + units**
+- [x] **4.1 Ingredient merge + units** (done Nov 29: `UnitNormalizer` in CookFlowCore converts mass to g and volume to ml, keeps other units as counts, matches names across plurals; `IngredientMerger` in Shopping adds up lines, keeps a shared non-metric unit as typed (3 tbsp), shows kg/l from 1000 up, drops amount-less duplicates ("salt to taste"), fills missing aisles with `AisleGuesser`, sorts by aisle; `GroceryItem` as in the spec)
   - Acceptance: tests merge the same ingredient across recipes (g/kg, ml/l, counts); unknown units kept separate; each item gets an aisle section.
 
 - [ ] **4.2 Pantry screen** — Figma: ____
