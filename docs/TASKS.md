@@ -56,19 +56,19 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - Acceptance: models save and reload; CloudKit container configured; seed 3 sample recipes in DEBUG.
 
 - [ ] **2.2 Design tokens**
-  - Figma: (variables) ____
+  - Figma: (variables) [Color, Dimension collections and text styles](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=2-6) — Cartoon kitchen theme, modes Light/Dark
   - Acceptance: `DesignTokens.swift` and asset catalog match Figma variables in light and dark mode.
 
-- [ ] **2.3 Library screen** — Figma: ____
-  - Acceptance: grid, search, tags, empty state match the frame; opens recipe detail.
+- [ ] **2.3 Library screen** — Figma: [Screen/Library](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=6-2) · [dark](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=26-859)
+  - Acceptance: grid, search, empty state match the frame; each card shows its cover (chosen photo → latest cook photo → capture photo → dish emoji); opens recipe detail.
 
-- [ ] **2.4 Recipe detail** — Figma: ____
+- [ ] **2.4 Recipe detail** — Figma: [Screen/RecipeDetail](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=11-282)
   - Acceptance: scale servings (amounts update); share card image via `ShareLink`.
 
-- [ ] **2.5 Recipe editor** — Figma: ____
+- [ ] **2.5 Recipe editor** — Figma: [Screen/RecipeEditor](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=11-136)
   - Acceptance: edit ingredients and steps; per-step duration, hands-on time, equipment, depends-on; validation errors shown inline; saves to SwiftData.
 
-- [ ] **2.6 Meal plan + timeline preview** — Figma: ____ / ____
+- [ ] **2.6 Meal plan + timeline preview** — Figma: [Screen/MealPlan](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=12-226) / [Screen/Timeline](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=12-340)
   - Acceptance: pick 1–4 recipes, set serve time or "start now", see the plan from the Scheduler as a timeline; equipment taken from settings.
 
 ## M3 — Capture with on-device AI (Dec 14 – 20)
@@ -78,7 +78,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - Guided generation into a `@Generable` draft type; `isAvailable` check; `MockRecipeGenerator`.
   - Acceptance: text → draft works on device; unit tests use the mock.
 
-- [ ] **3.2 Capture screen** — Figma: ____
+- [ ] **3.2 Capture screen** — Figma: [Screen/Capture](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=6-139)
   - Photo, menu scan (VisionKit), paste text, type manually; "Apple Intelligence not available" state hides photo capture.
   - Acceptance: each input reaches the editor with a draft; unavailable state matches its frame.
 
@@ -96,12 +96,12 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - `ShareProvider` returns the list as plain text for `ShareLink`.
   - Acceptance: unit tests with a fake event store; on device the list appears in Reminders; denied permission falls back to share with a clear message.
 
-- [ ] **4.4 Send buttons on the shopping screen** — Figma: ____
+- [ ] **4.4 Send buttons on the shopping screen** — Figma: [Screen/MealPlan](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=12-226) (Send to Reminders + share icon)
   - Acceptance: "Send to Reminders" and "Share" work from the merged list; the screen lists providers from `GroceryProvider` (so a future Instacart or Amazon provider appears without UI changes).
 
 ## M5 — Cooking mode (Dec 28 – Jan 3)
 
-- [ ] **5.1 Cooking mode screen** — Figma: ____
+- [ ] **5.1 Cooking mode screen** — Figma: [Screen/CookingMode](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=13-338) · [dark](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=26-885)
   - Acceptance: current step large, next two queued with dish names; screen stays awake; VoiceOver reads steps.
 
 - [ ] **5.2 Timers + Live Activity**
@@ -115,6 +115,15 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 
 - [ ] **5.5 Resume a session**
   - Acceptance: killing the app mid-cook and reopening restores the session.
+
+- [ ] **5.6 Dinner's served + cover photos** — Figma: [Screen/CookDone](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=35-714) · [photo taken](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=35-744) · [RecipeDetail (cooked)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=38-737)
+  - Spec: Core user flows (4. Cook, step 6), Data model (photo cover and diary fields)
+  - Adds `CookPhoto`, `Recipe.coverPhoto`, `Recipe.emoji`, `Ingredient.emoji`, `CookSession.note` to CookFlowCore (API change approved by Maggie on Nov 29).
+  - Acceptance: finishing the last step shows the prompt; Skip works; a photo saved as cover replaces the dish's cover everywhere; photos are downscaled before saving; tests cover the cover rule.
+
+- [ ] **5.7 Cooking diary** — Figma: [Screen/Diary](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=38-836)
+  - Spec: Core user flows (5. Diary)
+  - Acceptance: Diary tab lists finished sessions newest first, grouped by month, with photo, dishes and note; recipe detail shows "Cooked N times" with photos; empty state when nothing is cooked yet.
 
 ## M6 — TestFlight and App Store (Jan 3 – 10)
 

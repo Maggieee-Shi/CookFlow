@@ -66,7 +66,7 @@ Four flows make up the app: capture, library and share, shop, cook. Each runs on
 
 **2. Library and share**
 
-1. Browse recipes by tag or search; each shows photo, time and dish type.
+1. Browse recipes by search; each shows its cover and cooking time. The cover is, in order: the photo the user picked as cover, the latest photo from cooking it, the photo the recipe was captured from, or the dish emoji (🐷, 🍚…).
 2. Share sends a recipe card image plus a link. With CloudKit sharing, a friend with the app gets an editable copy.
 
 **3. Shop**
@@ -83,10 +83,16 @@ Four flows make up the app: capture, library and share, shop, cook. Each runs on
 3. Cooking mode shows one step at a time, with the next two steps queued and the dish each belongs to.
 4. Hands-off steps start timers, shown as a Live Activity on the lock screen and Dynamic Island.
 5. "Hey Siri, next step" or a tap moves forward; the timeline re-plans if a step runs late.
+6. After the last step, "Dinner's served!" invites a photo (Skip is always one tap). The user picks which dishes the photo becomes the cover for and can add a one-line note.
+
+**5. Diary**
+
+1. Every finished cook becomes a diary entry: date, dishes, photos and note.
+2. The Diary tab lists entries newest first, grouped by month; a recipe's detail shows "Cooked N times" with its photos.
 
 ## MVP features and screens
 
-Seven screens cover v1; everything below is in scope for the 6-week build.
+Nine screens cover v1; everything below is in scope for the 6-week build.
 
 | Screen | What it does | Key iOS pieces |
 | --- | --- | --- |
@@ -97,6 +103,8 @@ Seven screens cover v1; everything below is in scope for the 6-week build.
 | Meal plan + pantry | Pick recipes, merged ingredient list, have-it toggles | Unit normalisation, merging, persisted pantry |
 | Timeline preview | Gantt-style plan of all dishes before cooking | Custom SwiftUI layout, `Canvas` |
 | Cooking mode | One step at a time, timers, re-plan on delay | ActivityKit Live Activity, App Intents ("next step"), screen stays awake |
+| Dinner's served | Photo prompt after the last step, cover choice, note | Camera (wrapped `UIImagePickerController`), image downscaling |
+| Diary | Past cooks with photos and notes, newest first | SwiftData `@Query` on finished sessions, `LazyVStack` |
 
 Also in v1: onboarding (equipment setup), settings, and an About screen with contact details.
 
@@ -137,6 +145,8 @@ Six SwiftData models, all synced through the user's private CloudKit database. S
 | `Equipment` | kind (burner, oven, riceCooker, steamer, wok, microwave), count | Set at onboarding |
 | `PantryItem` | name, alwaysHave, lastConfirmed | Pre-ticks staples on the shopping list |
 | `CookSession` | recipes, servings, targetServeAt, plan [ScheduledStep], status | Saved so a cook can resume after the app closes |
+
+**For photo covers and the diary (approved by Maggie on Nov 29; built in task 5.6):** `Recipe.emoji`, `Recipe.coverPhoto`, `Ingredient.emoji`, `CookSession.note`, and a seventh model `CookPhoto` (image in external storage, takenAt, session, coverFor [Recipe]). Photos are downscaled to about 2048 px (≈1–2 MB) before saving so iCloud storage stays small. A finished `CookSession` with its photos and note is a diary entry.
 
 `ScheduledStep` (not stored separately) = step, start, end, equipment unit assigned. Generated recipes are stored as normal recipes once saved, so the model's output is never trusted unedited.
 
@@ -368,5 +378,6 @@ Week 1 runs two tracks: Maggie designs every screen in Figma while Claude Code b
 | TestFlight testers | Maggie picks 10–20 people who cook at home |
 | Design process | All screens designed in Figma first; Claude Code reads frames through Figma's MCP server; hand-off = this doc + CLAUDE.md + TASKS.md |
 | Groceries | v1 sends a merged, pantry-filtered list to Apple Reminders or the share sheet. Store carts come later through Instacart (if it reopens) or Amazon, decided after v1. Walmart is not used. No server in v1. |
+| Visual style (Nov 29) | "Cartoon kitchen": warm cream background, tomato-red actions, chunky brown outlines with hard sticker shadows, SF Pro Rounded headings, and an emoji sticker for every ingredient and dish (picked by the on-device model when it drafts a recipe). Light and dark modes. Each screen shows only what the current step needs. Designs: [Figma](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF). |
 
 No open questions remain.
