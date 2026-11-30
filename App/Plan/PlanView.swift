@@ -1,0 +1,212 @@
+import CookFlowCore
+import SwiftData
+import SwiftUI
+
+/// The Plan tab: tonight's dishes. The grocery list joins this screen in M4.
+/// Figma: Screen/MealPlan.
+struct PlanView: View {
+    @Query private var sessions: [CookSession]
+    @Query(sort: \Recipe.title) private var recipes: [Recipe]
+    @Environment(\.modelContext) private var context
+    @State private var model = PlanViewModel()
+    @State private var isPicking = false
+
+    var body: some View {
+        let session = PlanViewModel.tonight(in: sessions)
+        let dishes = PlanViewModel.dishes(of: session)
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
+                    Text("Plan")
+                        .tokenFont(.largeTitle)
+                        .foregroundStyle(DesignTokens.Color.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    if let session, !dishes.isEmpty {
+                        Text("Tonight · \(dishes.count == 1 ? "1 dish" : "\(dishes.count) dishes")")
+                            .tokenFont(.title3)
+                            .foregroundStyle(DesignTokens.Color.textPrimary)
+                        DishPills(dishes: dishes, session: session, model: model) { openPicker(session) }
+                    } else {
+                        NothingPlanned { openPicker(session) }
+                    }
+                }
+                .padding(.horizontal, DesignTokens.Spacing.lg)
+                .padding(.top, DesignTokens.Spacing.sm)
+            }
+            .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $isPicking) {
+                AddDishesSheet(recipes: recipes, model: model) {
+                    try? model.applyPicks(from: recipes, sessions: sessions, context: context)
+                }
+            }
+        }
+    }
+
+    private func openPicker(_ session: CookSession?) {
+        model.beginPicking(from: session)
+        isPicking = true
+    }
+}
+
+/// Emoji + name + servings pills, and the dashed "+ Add". Figma: Dish pills.
+struct DishPills: View {
+    let dishes: [Recipe]
+    let session: CookSession
+    let model: PlanViewModel
+    let onAdd: () -> Void
+    @Environment(\.modelContext) private var context
+
+    var body: some View {
+        FlowLayout(spacing: DesignTokens.Spacing.sm) {
+            ForEach(dishes) { recipe in
+                Menu {
+                    Button("More servings", systemImage: "plus") { model.changeServings(of: recipe, by: 1, in: session, context: context) }
+                    Button("Fewer servings", systemImage: "minus") { model.changeServings(of: recipe, by: -1, in: session, context: context) }
+                    Button("Remove from tonight", systemImage: "trash", role: .destructive) { model.remove(recipe, from: session, context: context) }
+                } label: {
+                    HStack(spacing: DesignTokens.Spacing.sm) {
+                        Text(recipe.emoji)
+                        Text(recipe.title).foregroundStyle(DesignTokens.Color.textPrimary).lineLimit(1)
+                        Text("×\(session.servings(for: recipe))").foregroundStyle(DesignTokens.Color.textSecondary)
+                    }
+                    .tokenFont(.subheadline)
+                    .padding(.horizontal, DesignTokens.Spacing.md)
+                    .padding(.vertical, DesignTokens.Spacing.sm)
+                    .background(DishTint.forEmoji(recipe.emoji).softColor, in: Capsule())
+                }
+                .accessibilityLabel("\(recipe.title), \(session.servings(for: recipe)) servings")
+                .accessibilityHint("Change servings or remove")
+            }
+            if dishes.count < PlanViewModel.maxDishes {
+                Button(action: onAdd) {
+                    Label("Add", systemImage: "plus")
+                        .labelStyle(CompactLabelStyle())
+                        .tokenFont(.subheadline)
+                        .foregroundStyle(DesignTokens.Color.textSecondary)
+                        .padding(.horizontal, DesignTokens.Spacing.md)
+                        .padding(.vertical, DesignTokens.Spacing.sm)
+                        .overlay(Capsule().strokeBorder(DesignTokens.Color.outline, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
+                }
+                .accessibilityLabel("Add dishes")
+            }
+        }
+    }
+}
+
+/// Shown when nothing is planned. Figma: Screen/Timeline (empty).
+struct NothingPlanned: View {
+    let onAdd: () -> Void
+
+    var body: some View {
+        VStack(spacing: DesignTokens.Spacing.lg) {
+            Text("🍽️")
+                .font(.system(size: 60))
+                .frame(width: 128, height: 128)
+                .sticker(Circle(), fill: DesignTokens.Color.dish1Soft, shadowOffset: 4)
+                .accessibilityHidden(true)
+            Text("Nothing planned yet")
+                .tokenFont(.title3)
+                .foregroundStyle(DesignTokens.Color.textPrimary)
+            Text("Add 1–4 dishes and CookFlow lines them up to finish together.")
+                .tokenFont(.body)
+                .foregroundStyle(DesignTokens.Color.textSecondary)
+                .multilineTextAlignment(.center)
+            Button("Add dishes", action: onAdd)
+                .buttonStyle(StickerButtonStyle())
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 100)
+    }
+}
+
+/// Pick up to four recipes for tonight. Figma: Sheet/AddDishes.
+struct AddDishesSheet: View {
+    let recipes: [Recipe]
+    let model: PlanViewModel
+    let onDone: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: DesignTokens.Spacing.md) {
+                    Text("Pick up to \(PlanViewModel.maxDishes) · \(model.picked.count) picked")
+                        .tokenFont(.footnote)
+                        .foregroundStyle(DesignTokens.Color.textSecondary)
+                    VStack(spacing: 0) {
+                        ForEach(recipes) { recipe in
+                            let on = model.picked.contains(recipe.id)
+                            Button { model.togglePick(recipe) } label: {
+                                HStack(spacing: DesignTokens.Spacing.md) {
+                                    Text(recipe.emoji).font(.system(size: 24))
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(recipe.title).tokenFont(.body).foregroundStyle(DesignTokens.Color.textPrimary)
+                                        if let minutes = recipe.totalMinutes() {
+                                            Text("\(minutes) min").tokenFont(.footnote).foregroundStyle(DesignTokens.Color.textSecondary)
+                                        }
+                                    }
+                                    Spacer()
+                                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                                        .font(.system(size: 24))
+                                        .foregroundStyle(on ? DesignTokens.Color.accentHighlight : DesignTokens.Color.textTertiary)
+                                }
+                                .padding(.horizontal, DesignTokens.Spacing.lg)
+                                .padding(.vertical, DesignTokens.Spacing.md)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(!model.canPick(recipe))
+                            .opacity(model.canPick(recipe) ? 1 : 0.4)
+                            .accessibilityAddTraits(on ? .isSelected : [])
+                            if recipe.id != recipes.last?.id {
+                                Rectangle().fill(DesignTokens.Color.borderDefault).frame(height: 1)
+                            }
+                        }
+                    }
+                    .sticker(cornerRadius: DesignTokens.Radius.md, fill: DesignTokens.Color.bgSurface)
+                }
+                .padding(DesignTokens.Spacing.lg)
+            }
+            .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
+            .navigationTitle("Tonight's dishes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { onDone(); dismiss() }.fontWeight(.bold)
+                }
+            }
+            .tint(DesignTokens.Color.accentPrimary)
+        }
+    }
+}
+
+/// Wraps children onto new lines, left-aligned.
+struct FlowLayout: Layout {
+    var spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? .infinity
+        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, widest: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0, x + size.width > width { x = 0; y += rowHeight + spacing; rowHeight = 0 }
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+            widest = max(widest, x - spacing)
+        }
+        return CGSize(width: min(widest, width), height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > bounds.minX, x + size.width > bounds.maxX { x = bounds.minX; y += rowHeight + spacing; rowHeight = 0 }
+            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            x += size.width + spacing
+            rowHeight = max(rowHeight, size.height)
+        }
+    }
+}

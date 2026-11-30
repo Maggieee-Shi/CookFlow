@@ -8,10 +8,10 @@ struct RootView: View {
                 LibraryView()
             }
             Tab("Plan", systemImage: "basket") {
-                NotBuiltYetView(title: "Plan", task: "2.6")
+                PlanView()
             }
             Tab("Cook", systemImage: "frying.pan") {
-                NotBuiltYetView(title: "Cook", task: "5.1")
+                TonightTimelineView()
             }
             Tab("Diary", systemImage: "photo.on.rectangle") {
                 NotBuiltYetView(title: "Diary", task: "5.7")

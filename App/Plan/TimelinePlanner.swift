@@ -1,0 +1,130 @@
+import CookFlowCore
+import Foundation
+import Scheduler
+
+/// Tonight's plan, laid out for the timeline chart.
+struct TimelinePreview: Equatable {
+    struct Bar: Identifiable, Equatable {
+        let id: UUID
+        let label: String
+        let start: Date
+        let end: Date
+        /// The hands-on part runs from `start` to here.
+        let handsOnEnd: Date
+    }
+
+    struct Lane: Identifiable, Equatable {
+        let id: UUID
+        let emoji: String
+        let title: String
+        let bars: [Bar]
+    }
+
+    let lanes: [Lane]
+    let startAt: Date
+    let serveAt: Date
+    let handsOnMinutes: Int
+    /// The serve time asked for; nil for "start now".
+    let requestedServeAt: Date?
+    let plannedSteps: [PlannedStep]
+
+    /// The plan had to move later than asked because it would have started in the past.
+    var isLaterThanAsked: Bool {
+        guard let requestedServeAt else { return false }
+        return serveAt.timeIntervalSince(requestedServeAt) >= 60
+    }
+
+    var minutesLate: Int {
+        guard let requestedServeAt else { return 0 }
+        return max(Int((serveAt.timeIntervalSince(requestedServeAt) / 60).rounded()), 0)
+    }
+
+    /// Axis from the quarter hour before the start to the quarter hour after serving.
+    var axis: (start: Date, end: Date, ticks: [Date]) {
+        let span = serveAt.timeIntervalSince(startAt) / 60
+        let step: Double = span <= 120 ? 15 : span <= 240 ? 30 : 60
+        let start = Self.floor(startAt, minutes: step)
+        let end = Swift.max(Self.ceil(serveAt, minutes: step), start.addingTimeInterval(step * 60))
+        let ticks = stride(from: start.timeIntervalSinceReferenceDate, through: end.timeIntervalSinceReferenceDate, by: step * 60)
+            .map(Date.init(timeIntervalSinceReferenceDate:))
+        return (start, end, ticks)
+    }
+
+    private static func floor(_ date: Date, minutes: Double) -> Date {
+        let seconds = minutes * 60
+        return Date(timeIntervalSinceReferenceDate: (date.timeIntervalSinceReferenceDate / seconds).rounded(.down) * seconds)
+    }
+
+    private static func ceil(_ date: Date, minutes: Double) -> Date {
+        let seconds = minutes * 60
+        return Date(timeIntervalSinceReferenceDate: (date.timeIntervalSinceReferenceDate / seconds).rounded(.up) * seconds)
+    }
+}
+
+/// Why tonight can't be planned, worded for the screen.
+struct TimelineProblem: Error, Equatable {
+    let message: String
+}
+
+enum TimelinePlanner {
+    /// Plans `recipes` together in `kitchen`, served at `serveAt` (or starting `now`).
+    @MainActor
+    static func preview(
+        recipes: [Recipe], kitchen: Kitchen, serveAt: Date?, now: Date, scheduler: any Scheduling = CookScheduler()
+    ) throws(TimelineProblem) -> TimelinePreview {
+        let steps = recipes.flatMap { $0.schedulerSteps() }
+        let plan: Plan
+        do {
+            plan = try scheduler.plan(steps: steps, kitchen: kitchen, serveAt: serveAt, now: now)
+        } catch let error as SchedulerError {
+            throw problem(for: error, recipes: recipes)
+        } catch {
+            throw TimelineProblem(message: "Couldn't plan tonight: \(error.localizedDescription)")
+        }
+        let placed = Dictionary(uniqueKeysWithValues: plan.steps.map { ($0.stepID, $0) })
+        let lanes = recipes.map { recipe in
+            TimelinePreview.Lane(
+                id: recipe.id, emoji: recipe.emoji, title: recipe.title,
+                bars: recipe.orderedSteps.compactMap { step in
+                    guard let p = placed[step.id] else { return nil }
+                    return TimelinePreview.Bar(
+                        id: step.id, label: shortLabel(step.text), start: p.start, end: p.end,
+                        handsOnEnd: p.start.addingTimeInterval(TimeInterval(step.activeMin * 60))
+                    )
+                }
+                .sorted { $0.start < $1.start }
+            )
+        }
+        return TimelinePreview(
+            lanes: lanes, startAt: plan.startAt, serveAt: plan.serveAt,
+            handsOnMinutes: steps.map(\.activeMin).reduce(0, +),
+            requestedServeAt: serveAt,
+            plannedSteps: plan.steps.map { PlannedStep(stepID: $0.stepID, start: $0.start, end: $0.end, equipmentUnit: $0.equipmentUnit) }
+        )
+    }
+
+    /// The first word of the step, for the bar: "Sear", "Simmer".
+    static func shortLabel(_ text: String) -> String {
+        let word = text.split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
+        let trimmed = word.trimmingCharacters(in: .punctuationCharacters)
+        return trimmed.prefix(1).uppercased() + trimmed.dropFirst()
+    }
+
+    @MainActor
+    private static func problem(for error: SchedulerError, recipes: [Recipe]) -> TimelineProblem {
+        let id = error.stepIDs.first
+        let owner = recipes.first { r in r.orderedSteps.contains { $0.id == id } }
+        let number = owner.flatMap { r in r.orderedSteps.firstIndex { $0.id == id } }.map { $0 + 1 }
+        let place = owner.map { "“\($0.title)”" + (number.map { ", step \($0)" } ?? "") } ?? "A recipe"
+        switch error {
+        case .impossibleEquipment(_, let kind):
+            return TimelineProblem(message: "\(place) needs a \(kind.displayName), and your kitchen has none. Add one in Kitchen.")
+        case .cycle:
+            return TimelineProblem(message: "\(place) has steps that wait on each other. Fix it in the recipe editor.")
+        case .invalidDuration:
+            return TimelineProblem(message: "\(place) has a timing problem. Fix it in the recipe editor.")
+        case .duplicateStep, .missingDependency:
+            return TimelineProblem(message: "\(place) has a step that depends on another recipe. Fix it in the recipe editor.")
+        }
+    }
+}

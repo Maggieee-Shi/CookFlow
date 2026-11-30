@@ -68,7 +68,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 - [x] **2.5 Recipe editor** — Figma: [Screen/RecipeEditor](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=11-136) (done Nov 29: edits a `RecipeDraft` (CookFlowCore) and saves on Save; inline errors from `SchedulerValidator`; amounts typed as text ("1½ tbsp"); reorder via context menu; opened from detail (Edit) and Library (+, until Capture))
   - Acceptance: edit ingredients and steps; per-step duration, hands-on time, equipment, depends-on; validation errors shown inline; saves to SwiftData.
 
-- [ ] **2.6 Meal plan + timeline preview** — Figma: [Screen/MealPlan](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=12-226) / [Screen/Timeline](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=12-340)
+- [x] **2.6 Meal plan + timeline preview** — Figma: [Screen/MealPlan](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=12-226) / [Screen/Timeline](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=12-340) · [empty](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=44-619) · [Kitchen](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=44-667) · [Add dishes](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=44-732) (done Nov 29: Plan tab picks 1–4 dishes and servings; Cook tab shows serve time or start now and the Scheduler plan as a lane-per-dish timeline, with a note when it must run later; Kitchen sheet stores equipment, defaults to 2 burners/oven/rice cooker/wok/microwave; grocery list comes with M4)
   - Acceptance: pick 1–4 recipes, set serve time or "start now", see the plan from the Scheduler as a timeline; equipment taken from settings.
 
 ## M3 — Capture with on-device AI (Dec 14 – 20)
