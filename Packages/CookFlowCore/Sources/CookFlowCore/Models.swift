@@ -73,6 +73,9 @@ public final class Recipe {
 public final class Ingredient {
     public var order: Int = 0
     public var name: String = ""
+    /// Emoji sticker for the ingredient (🥩, 🧄…). Picked by the on-device model; empty
+    /// shows a generic spoon.
+    public var emoji: String = ""
     public var quantity: Double = 0
     /// e.g. "g", "ml", "tbsp"; nil for a count ("2 eggs").
     public var unit: String?
@@ -80,9 +83,10 @@ public final class Ingredient {
     public var isOptional: Bool = false
     public var recipe: Recipe?
 
-    public init(order: Int, name: String, quantity: Double, unit: String?, category: AisleSection, isOptional: Bool = false) {
+    public init(order: Int, name: String, emoji: String = "", quantity: Double, unit: String?, category: AisleSection, isOptional: Bool = false) {
         self.order = order
         self.name = name
+        self.emoji = emoji
         self.quantity = quantity
         self.unit = unit
         self.categoryRaw = category.rawValue
@@ -92,6 +96,12 @@ public final class Ingredient {
     public var category: AisleSection {
         get { AisleSection(rawValue: categoryRaw) ?? .other }
         set { categoryRaw = newValue.rawValue }
+    }
+
+    /// The emoji to show; a spoon when none was picked.
+    public var displayEmoji: String {
+        let trimmed = emoji.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "🥄" : trimmed
     }
 }
 

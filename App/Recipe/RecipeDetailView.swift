@@ -1,17 +1,223 @@
 import CookFlowCore
+import SwiftData
 import SwiftUI
 
-/// Recipe detail. Only a placeholder so the library can open it; task 2.4 builds the
-/// Figma frame (Screen/RecipeDetail).
+/// A recipe, scaled to the chosen servings. Figma: Screen/RecipeDetail.
 struct RecipeDetailView: View {
-    let recipe: Recipe
+    @State private var model: RecipeDetailViewModel
+    @State private var shareImage: Image?
+    @State private var addError: String?
+    @Query private var sessions: [CookSession]
+    @Environment(\.modelContext) private var context
+
+    init(recipe: Recipe) {
+        _model = State(initialValue: RecipeDetailViewModel(recipe: recipe))
+    }
 
     var body: some View {
-        Text(recipe.title)
-            .tokenFont(.largeTitle)
-            .foregroundStyle(DesignTokens.Color.textPrimary)
-            .padding()
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                CoverView(cover: model.recipe.cover, tint: DishTint.forEmoji(model.recipe.emoji), emojiSize: 110)
+                    .frame(height: 300)
+                    .frame(maxWidth: .infinity)
+                    .clipped()
+                details
+            }
+        }
+        .ignoresSafeArea(edges: .top)
+        .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .tint(DesignTokens.Color.textPrimary)
+        .toolbar {
+            if let shareImage {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ShareLink(item: shareImage, preview: SharePreview(model.recipe.title, image: shareImage)) {
+                        Image(systemName: "square.and.arrow.up")
+                    }
+                    .accessibilityLabel("Share recipe card")
+                }
+            }
+        }
+        .task { shareImage = ShareCardRenderer.image(for: model.recipe, minutes: model.minutes) }
+        .alert("Couldn't add to tonight", isPresented: .constant(addError != nil)) {
+            Button("OK") { addError = nil }
+        } message: {
+            Text(addError ?? "")
+        }
     }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
+            Text(model.recipe.title)
+                .tokenFont(.largeTitle)
+                .foregroundStyle(DesignTokens.Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+
+            HStack(spacing: DesignTokens.Spacing.lg) {
+                if let minutes = model.minutes {
+                    Label("\(minutes) min", systemImage: "clock").labelStyle(CompactLabelStyle())
+                }
+                Label("\(model.recipe.servings) servings", systemImage: "person.2").labelStyle(CompactLabelStyle())
+            }
+            .tokenFont(.subheadline)
+            .foregroundStyle(DesignTokens.Color.textSecondary)
+
+            addButton
+
+            HStack {
+                Text("Ingredients")
+                    .tokenFont(.title3)
+                    .foregroundStyle(DesignTokens.Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                ServingsStepper(model: model)
+            }
+            .padding(.top, DesignTokens.Spacing.sm)
+
+            IngredientList(rows: model.ingredientRows)
+
+            Text("Steps")
+                .tokenFont(.title3)
+                .foregroundStyle(DesignTokens.Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+                .padding(.top, DesignTokens.Spacing.sm)
+
+            ForEach(model.stepRows) { StepCard(row: $0) }
+        }
+        .padding(.horizontal, DesignTokens.Spacing.lg)
+        .padding(.top, DesignTokens.Spacing.xl)
+        .padding(.bottom, DesignTokens.Spacing.xxl)
+    }
+
+    @ViewBuilder private var addButton: some View {
+        if model.isInTonight(sessions) {
+            Label("In tonight's plan", systemImage: "checkmark")
+                .frame(maxWidth: .infinity)
+                .tokenFont(.headline)
+                .foregroundStyle(DesignTokens.Color.accentHighlight)
+                .frame(minHeight: 50)
+                .sticker(Capsule(), fill: DesignTokens.Color.accentHighlightSoft, shadowOffset: 0)
+        } else {
+            Button {
+                do {
+                    if try model.addToTonight(sessions: sessions, context: context) == .full {
+                        addError = "Tonight already has \(RecipeDetailViewModel.maxDishesTonight) dishes."
+                    }
+                } catch {
+                    addError = error.localizedDescription
+                }
+            } label: {
+                Text("Add to tonight").frame(maxWidth: .infinity)
+            }
+            .buttonStyle(StickerButtonStyle())
+        }
+    }
+}
+
+/// "− 4 servings +". Figma: Stepper.
+private struct ServingsStepper: View {
+    let model: RecipeDetailViewModel
+
+    var body: some View {
+        HStack(spacing: DesignTokens.Spacing.md) {
+            Button { model.decreaseServings() } label: { Image(systemName: "minus") }
+                .disabled(!model.canDecreaseServings)
+            Text(model.servingsText)
+                .tokenFont(.headline)
+                .foregroundStyle(DesignTokens.Color.textPrimary)
+                .monospacedDigit()
+            Button { model.increaseServings() } label: { Image(systemName: "plus") }
+                .disabled(!model.canIncreaseServings)
+        }
+        .font(.system(size: 15, weight: .bold))
+        .foregroundStyle(DesignTokens.Color.accentPrimary)
+        .padding(.horizontal, DesignTokens.Spacing.md)
+        .padding(.vertical, DesignTokens.Spacing.xs)
+        .background(DesignTokens.Color.bgSurfaceSecondary, in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Servings")
+        .accessibilityValue(model.servingsText)
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: model.increaseServings()
+            case .decrement: model.decreaseServings()
+            @unknown default: break
+            }
+        }
+    }
+}
+
+/// Outlined card of ingredient rows with emoji stickers. Figma: Ingredients.
+struct IngredientList: View {
+    let rows: [RecipeDetailViewModel.IngredientRow]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(rows) { row in
+                HStack(spacing: DesignTokens.Spacing.md) {
+                    Text(row.emoji)
+                        .font(.system(size: 17))
+                        .frame(width: 32, height: 32)
+                        .sticker(Circle(), fill: DesignTokens.Color.bgSurfaceSecondary, outlineWidth: 1.5, shadowOffset: 0)
+                        .accessibilityHidden(true)
+                    Text(row.name)
+                        .tokenFont(.body)
+                        .foregroundStyle(DesignTokens.Color.textPrimary)
+                    Spacer(minLength: DesignTokens.Spacing.sm)
+                    Text(row.amount)
+                        .tokenFont(.subheadline)
+                        .foregroundStyle(DesignTokens.Color.textSecondary)
+                        .multilineTextAlignment(.trailing)
+                }
+                .padding(.horizontal, DesignTokens.Spacing.lg)
+                .padding(.vertical, DesignTokens.Spacing.md)
+                .accessibilityElement(children: .combine)
+                if row.id != rows.last?.id {
+                    Rectangle().fill(DesignTokens.Color.borderDefault).frame(height: 1)
+                }
+            }
+        }
+        .sticker(cornerRadius: DesignTokens.Radius.md, fill: DesignTokens.Color.bgSurface)
+    }
+}
+
+/// Numbered step with its timing. Figma: Step Card.
+struct StepCard: View {
+    let row: RecipeDetailViewModel.StepRow
+
+    var body: some View {
+        HStack(alignment: .top, spacing: DesignTokens.Spacing.md) {
+            Text("\(row.number)")
+                .tokenFont(.subheadline)
+                .foregroundStyle(DesignTokens.Color.accentPrimary)
+                .frame(width: 28, height: 28)
+                .sticker(Circle(), fill: DesignTokens.Color.accentSoft, outlineWidth: 1.5, shadowOffset: 0)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(row.text)
+                    .tokenFont(.body)
+                    .foregroundStyle(DesignTokens.Color.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(row.meta)
+                    .tokenFont(.footnote)
+                    .foregroundStyle(DesignTokens.Color.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, DesignTokens.Spacing.lg)
+        .padding(.vertical, DesignTokens.Spacing.md)
+        .sticker(cornerRadius: DesignTokens.Radius.md, fill: DesignTokens.Color.bgSurface)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Step \(row.number). \(row.text). \(row.meta)")
+    }
+}
+
+#Preview {
+    let container = PreviewStore.sample()
+    let recipe = (try? container.mainContext.fetch(FetchDescriptor<Recipe>()))?.first { $0.title.contains("pork") }
+    return NavigationStack {
+        if let recipe { RecipeDetailView(recipe: recipe) }
+    }
+    .modelContainer(container)
 }

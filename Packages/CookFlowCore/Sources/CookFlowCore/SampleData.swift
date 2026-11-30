@@ -22,8 +22,8 @@ public enum SampleData {
         let recipe = Recipe(title: "Steamed jasmine rice", emoji: "🍚", servings: 4, tags: ["side", "rice"], source: .text)
         context.insert(recipe)
         recipe.ingredients = [
-            Ingredient(order: 0, name: "Jasmine rice", quantity: 300, unit: "g", category: .pantry),
-            Ingredient(order: 1, name: "Water", quantity: 450, unit: "ml", category: .other),
+            Ingredient(order: 0, name: "Jasmine rice", emoji: "🍚", quantity: 300, unit: "g", category: .pantry),
+            Ingredient(order: 1, name: "Water", emoji: "💧", quantity: 450, unit: "ml", category: .other),
         ]
         let wash = Step(order: 0, text: "Rinse the rice until the water runs clear.", durationMin: 5, activeMin: 5)
         let cook = Step(
@@ -39,11 +39,11 @@ public enum SampleData {
         let recipe = Recipe(title: "Red-braised pork belly", emoji: "🐷", servings: 4, tags: ["main", "pork"], source: .text)
         context.insert(recipe)
         recipe.ingredients = [
-            Ingredient(order: 0, name: "Pork belly", quantity: 600, unit: "g", category: .meat),
-            Ingredient(order: 1, name: "Soy sauce", quantity: 3, unit: "tbsp", category: .pantry),
-            Ingredient(order: 2, name: "Rock sugar", quantity: 30, unit: "g", category: .pantry),
-            Ingredient(order: 3, name: "Ginger", quantity: 3, unit: "slice", category: .produce),
-            Ingredient(order: 4, name: "Star anise", quantity: 2, unit: nil, category: .pantry, isOptional: true),
+            Ingredient(order: 0, name: "Pork belly", emoji: "🥩", quantity: 600, unit: "g", category: .meat),
+            Ingredient(order: 1, name: "Soy sauce", emoji: "🫙", quantity: 3, unit: "tbsp", category: .pantry),
+            Ingredient(order: 2, name: "Rock sugar", emoji: "🍬", quantity: 30, unit: "g", category: .pantry),
+            Ingredient(order: 3, name: "Ginger", emoji: "🫚", quantity: 3, unit: "slice", category: .produce),
+            Ingredient(order: 4, name: "Star anise", emoji: "⭐", quantity: 2, unit: nil, category: .pantry, isOptional: true),
         ]
         let prep = Step(order: 0, text: "Cut the pork into cubes and slice the ginger.", durationMin: 15, activeMin: 15)
         let sear = Step(
@@ -64,9 +64,9 @@ public enum SampleData {
         let recipe = Recipe(title: "Garlic bok choy stir-fry", emoji: "🥬", servings: 2, tags: ["side", "vegetable"], source: .text)
         context.insert(recipe)
         recipe.ingredients = [
-            Ingredient(order: 0, name: "Bok choy", quantity: 400, unit: "g", category: .produce),
-            Ingredient(order: 1, name: "Garlic", quantity: 3, unit: "clove", category: .produce),
-            Ingredient(order: 2, name: "Oyster sauce", quantity: 1, unit: "tbsp", category: .pantry),
+            Ingredient(order: 0, name: "Bok choy", emoji: "🥬", quantity: 400, unit: "g", category: .produce),
+            Ingredient(order: 1, name: "Garlic", emoji: "🧄", quantity: 3, unit: "clove", category: .produce),
+            Ingredient(order: 2, name: "Oyster sauce", emoji: "🫙", quantity: 1, unit: "tbsp", category: .pantry),
         ]
         let chop = Step(order: 0, text: "Wash and halve the bok choy; mince the garlic.", durationMin: 10, activeMin: 10)
         let fry = Step(

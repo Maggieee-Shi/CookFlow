@@ -73,7 +73,7 @@ struct LibraryViewModelTests {
         #expect(card.id == rice.id)
         #expect(card.minutes == 45)
         #expect(card.cover == .emoji("🍚"))
-        #expect(card.tint == DishTint.forID(rice.id))
+        #expect(card.tint == DishTint.forEmoji("🍚"))
     }
 
     @Test("a card uses the recipe's photo when it has one")
@@ -83,11 +83,12 @@ struct LibraryViewModelTests {
         #expect(model.card(for: rice).cover == .photo(Data([9, 9])))
     }
 
-    @Test("dish tints are stable for an id and spread over all four")
+    @Test("the sample dishes get three different tints, the same on every call")
     func tints() {
-        let ids = (0..<64).map { _ in UUID() }
-        #expect(ids.allSatisfy { DishTint.forID($0) == DishTint.forID($0) })
-        #expect(Set(ids.map(DishTint.forID)).count == 4)
+        let tints = ["🍚", "🐷", "🥬"].map(DishTint.forEmoji)
+        #expect(Set(tints).count == 3)
+        #expect(DishTint.forEmoji("🐷") == DishTint.forEmoji("🐷"))
+        #expect(DishTint.forEmoji("") == DishTint.forEmoji(""))
     }
 
     // MARK: Tonight

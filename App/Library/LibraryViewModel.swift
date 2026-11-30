@@ -7,9 +7,11 @@ import Scheduler
 enum DishTint: Int, CaseIterable, Sendable {
     case one = 1, two, three, four
 
-    /// Stable for a given recipe across launches (unlike `hashValue`).
-    static func forID(_ id: UUID) -> DishTint {
-        DishTint(rawValue: Int(id.uuid.0) % 4 + 1) ?? .one
+    /// From the dish's emoji, so a dish keeps its color on every screen and device,
+    /// and different emoji usually get different colors.
+    static func forEmoji(_ emoji: String) -> DishTint {
+        let scalar = emoji.unicodeScalars.first?.value ?? 0
+        return DishTint(rawValue: Int(scalar % 4) + 1) ?? .one
     }
 }
 
@@ -62,7 +64,7 @@ final class LibraryViewModel {
             title: recipe.title,
             minutes: recipe.totalMinutes(using: scheduler),
             cover: recipe.cover,
-            tint: DishTint.forID(recipe.id)
+            tint: DishTint.forEmoji(recipe.emoji)
         )
     }
 

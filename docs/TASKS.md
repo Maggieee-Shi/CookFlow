@@ -62,7 +62,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 - [x] **2.3 Library screen** — Figma: [Screen/Library](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=6-2) · [dark](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=26-859) · [empty](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=42-580) (done Nov 29: grid, search by title or ingredient, empty and no-results states, cover rule, opens detail; 20 app tests + 8 cover tests; + and Tonight open later screens)
   - Acceptance: grid, search, empty state match the frame; each card shows its cover (chosen photo → latest cook photo → capture photo → dish emoji); opens recipe detail.
 
-- [ ] **2.4 Recipe detail** — Figma: [Screen/RecipeDetail](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=11-282)
+- [x] **2.4 Recipe detail** — Figma: [Screen/RecipeDetail](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=11-282) (done Nov 29: servings stepper rescales amounts with kitchen fractions; share card image via `ShareLink`; Add to tonight starts/extends the plan; `Ingredient.emoji` added)
   - Acceptance: scale servings (amounts update); share card image via `ShareLink`.
 
 - [ ] **2.5 Recipe editor** — Figma: [Screen/RecipeEditor](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=11-136)
