@@ -87,7 +87,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 - [x] **4.1 Ingredient merge + units** (done Nov 29: `UnitNormalizer` in CookFlowCore converts mass to g and volume to ml, keeps other units as counts, matches names across plurals; `IngredientMerger` in Shopping adds up lines, keeps a shared non-metric unit as typed (3 tbsp), shows kg/l from 1000 up, drops amount-less duplicates ("salt to taste"), fills missing aisles with `AisleGuesser`, sorts by aisle; `GroceryItem` as in the spec)
   - Acceptance: tests merge the same ingredient across recipes (g/kg, ml/l, counts); unknown units kept separate; each item gets an aisle section.
 
-- [ ] **4.2 Pantry screen** — Figma: ____
+- [x] **4.2 Pantry screen** — Figma: [Sheet/Pantry](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=51-850) · [empty](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=51-1015) · list on [Screen/MealPlan](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=12-226) (done Nov 29: Plan shows tonight's merged list by aisle; tick an item and it moves to "N items already at home", which opens the At home sheet; star makes it a staple. Saved in `PantryItem`: a staple stays ticked until unticked as missing (`lastConfirmed` cleared); a one-off tick lasts 3 days, one shop. Tap water isn't listed. `PantryFilter` in Shopping holds the rules)
   - Acceptance: "always have" items pre-ticked; choices persist; only missing items go to the list.
 
 - [ ] **4.3 GroceryProvider protocol + RemindersProvider**

@@ -104,8 +104,9 @@ struct IngredientMergerTests {
         #expect(IngredientLine.scaled([line("Rice", 300, "g")], from: 0, to: 4).first?.quantity == 300)
     }
 
-    @Test("blank names are dropped")
+    @Test("blank names and tap water are dropped")
     func blanks() {
-        #expect(IngredientMerger.merge([line("  ", 2, "g")]).isEmpty)
+        #expect(IngredientMerger.merge([line("  ", 2, "g"), line("Water", 450, "ml"), line("Boiling water", 1, "l")]).isEmpty)
+        #expect(IngredientMerger.merge([line("Coconut water", 200, "ml")]).count == 1)
     }
 }

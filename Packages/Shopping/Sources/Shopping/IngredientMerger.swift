@@ -16,12 +16,15 @@ public enum IngredientMerger {
         var rawTotal: Double
     }
 
+    /// Things recipes list that nobody buys.
+    static let notBought: Set<String> = ["water", "cold water", "hot water", "warm water", "boiling water", "ice water", "tap water", "ice"]
+
     public static func merge(_ lines: [IngredientLine]) -> [GroceryItem] {
         var order: [Key] = []
         var groups: [Key: Group] = [:]
         for line in lines {
             let name = line.name.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-            guard !name.isEmpty else { continue }
+            guard !name.isEmpty, !notBought.contains(UnitNormalizer.nameKey(name)) else { continue }
             let measure = UnitNormalizer.measure(quantity: line.quantity, unit: line.unit, ingredient: name)
             let key = Key(name: UnitNormalizer.nameKey(name), dimension: measure.dimension)
             let unit = UnitNormalizer.canonicalUnit(line.unit, ingredient: name)

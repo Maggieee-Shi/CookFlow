@@ -2,14 +2,16 @@ import CookFlowCore
 import SwiftData
 import SwiftUI
 
-/// The Plan tab: tonight's dishes. The grocery list joins this screen in M4.
+/// The Plan tab: tonight's dishes and their merged shopping list.
 /// Figma: Screen/MealPlan.
 struct PlanView: View {
     @Query private var sessions: [CookSession]
     @Query(sort: \Recipe.title) private var recipes: [Recipe]
+    @Query private var pantry: [PantryItem]
     @Environment(\.modelContext) private var context
     @State private var model = PlanViewModel()
     @State private var isPicking = false
+    @State private var isShowingPantry = false
 
     var body: some View {
         let session = PlanViewModel.tonight(in: sessions)
@@ -26,15 +28,28 @@ struct PlanView: View {
                             .tokenFont(.title3)
                             .foregroundStyle(DesignTokens.Color.textPrimary)
                         DishPills(dishes: dishes, session: session, model: model) { openPicker(session) }
+                        let list = ShoppingList(session: session, pantry: pantry, now: Date())
+                        if !list.toBuy.isEmpty {
+                            GroceryListCard(list: list) { item in
+                                withAnimation { try? ShoppingList.setAtHome(item.name, true, pantry: pantry, context: context) }
+                            }
+                        }
+                        if !list.atHome.isEmpty {
+                            AlreadyHaveRow(count: list.atHome.count) { isShowingPantry = true }
+                        }
                     } else {
                         NothingPlanned { openPicker(session) }
                     }
                 }
                 .padding(.horizontal, DesignTokens.Spacing.lg)
                 .padding(.top, DesignTokens.Spacing.sm)
+                .padding(.bottom, DesignTokens.Spacing.xl)
             }
             .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $isShowingPantry) {
+                PantrySheet(session: session)
+            }
             .sheet(isPresented: $isPicking) {
                 AddDishesSheet(recipes: recipes, model: model) {
                     try? model.applyPicks(from: recipes, sessions: sessions, context: context)
