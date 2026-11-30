@@ -400,6 +400,7 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "CookFlow uses the camera to photograph a dish or a menu so it can draft the recipe on your iPhone.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "CookFlow adds your shopping list to a CookFlow list in Reminders.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -433,6 +434,7 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "CookFlow uses the camera to photograph a dish or a menu so it can draft the recipe on your iPhone.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "CookFlow adds your shopping list to a CookFlow list in Reminders.";
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
