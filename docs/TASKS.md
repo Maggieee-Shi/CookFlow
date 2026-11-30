@@ -73,7 +73,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 
 ## M3 — Capture with on-device AI (Dec 14 – 20)
 
-- [ ] **3.1 RecipeAI package**
+- [x] **3.1 RecipeAI package** (done Nov 29: `OnDeviceRecipeGenerator` uses guided generation into `@Generable` types, photo input via iOS 27 `Attachment` when the model has the vision capability, Vision `RecognizeTextRequest` for menu text; `RecipeDraftMapper` makes every draft valid (no loops, hands-on ≤ total, seconds fixed); `MockRecipeGenerator`. Text → draft verified with the real on-device model on the Mac (same framework); still to check on an iPhone with Apple Intelligence)
   - Spec: Integrations (Foundation Models, Vision), RecipeAI API
   - Guided generation into a `@Generable` draft type; `isAvailable` check; `MockRecipeGenerator`.
   - Acceptance: text → draft works on device; unit tests use the mock.

@@ -10,6 +10,6 @@ let package = Package(
     dependencies: [.package(path: "../CookFlowCore")],
     targets: [
         .target(name: "RecipeAI", dependencies: ["CookFlowCore"]),
-        .testTarget(name: "RecipeAITests", dependencies: ["RecipeAI"]),
+        .testTarget(name: "RecipeAITests", dependencies: ["RecipeAI", "CookFlowCore"]),
     ]
 )
