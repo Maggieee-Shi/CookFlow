@@ -101,7 +101,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 
 ## M5 — Cooking mode (Dec 28 – Jan 3)
 
-- [ ] **5.1 Cooking mode screen** — Figma: [Screen/CookingMode](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=13-338) · [dark](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=26-885)
+- [x] **5.1 Cooking mode screen** — Figma: [Screen/CookingMode](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=13-338) · [dark](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=26-885) (done Nov 30: Start cooking / Back to cooking on the Cook tab opens it; current step large with dish and equipment, countdown ring with Pause, Done moves on; a step with hands-off time left keeps running in a background card; next two steps queued with time, dish and length; on time or N min behind, with serve time; screen kept awake; VoiceOver labels for step, timer, background and up-next rows, and each new step is announced. Progress uses the existing StepProgress fields. Checked in the simulator in light and dark; VoiceOver labels are set in code but not yet tried with VoiceOver on a device. Pause is not saved yet (5.2/5.5); after the last step the session is marked finished until 5.6 adds the Dinner is served screen)
   - Acceptance: current step large, next two queued with dish names; screen stays awake; VoiceOver reads steps.
 
 - [ ] **5.2 Timers + Live Activity**
