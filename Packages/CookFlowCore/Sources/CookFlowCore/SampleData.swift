@@ -19,7 +19,7 @@ public enum SampleData {
     }
 
     private static func rice(_ context: ModelContext) -> Recipe {
-        let recipe = Recipe(title: "Steamed jasmine rice", servings: 4, tags: ["side", "rice"], source: .text)
+        let recipe = Recipe(title: "Steamed jasmine rice", emoji: "🍚", servings: 4, tags: ["side", "rice"], source: .text)
         context.insert(recipe)
         recipe.ingredients = [
             Ingredient(order: 0, name: "Jasmine rice", quantity: 300, unit: "g", category: .pantry),
@@ -36,7 +36,7 @@ public enum SampleData {
     }
 
     private static func braise(_ context: ModelContext) -> Recipe {
-        let recipe = Recipe(title: "Red-braised pork belly", servings: 4, tags: ["main", "pork"], source: .text)
+        let recipe = Recipe(title: "Red-braised pork belly", emoji: "🐷", servings: 4, tags: ["main", "pork"], source: .text)
         context.insert(recipe)
         recipe.ingredients = [
             Ingredient(order: 0, name: "Pork belly", quantity: 600, unit: "g", category: .meat),
@@ -61,7 +61,7 @@ public enum SampleData {
     }
 
     private static func stirFry(_ context: ModelContext) -> Recipe {
-        let recipe = Recipe(title: "Garlic bok choy stir-fry", servings: 2, tags: ["side", "vegetable"], source: .text)
+        let recipe = Recipe(title: "Garlic bok choy stir-fry", emoji: "🥬", servings: 2, tags: ["side", "vegetable"], source: .text)
         context.insert(recipe)
         recipe.ingredients = [
             Ingredient(order: 0, name: "Bok choy", quantity: 400, unit: "g", category: .produce),

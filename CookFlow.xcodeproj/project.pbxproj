@@ -15,6 +15,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		CF0000000000000000000063 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CF0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CF0000000000000000000030;
+			remoteInfo = CookFlow;
+		};
 		CF0000000000000000000061 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = CF0000000000000000000001 /* Project object */;
@@ -41,6 +48,7 @@
 /* Begin PBXFileReference section */
 		CF0000000000000000000020 /* CookFlow.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CookFlow.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CF0000000000000000000021 /* CookFlowWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = CookFlowWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		CF0000000000000000000022 /* CookFlowTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CookFlowTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -78,6 +86,11 @@
 			path = Widgets;
 			sourceTree = "<group>";
 		};
+		CF0000000000000000000014 /* AppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AppTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -99,6 +112,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CF0000000000000000000058 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -107,6 +127,7 @@
 			children = (
 				CF0000000000000000000010 /* App */,
 				CF0000000000000000000011 /* Widgets */,
+				CF0000000000000000000014 /* AppTests */,
 				CF0000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -116,6 +137,7 @@
 			children = (
 				CF0000000000000000000020 /* CookFlow.app */,
 				CF0000000000000000000021 /* CookFlowWidgets.appex */,
+				CF0000000000000000000022 /* CookFlowTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -173,6 +195,29 @@
 			productReference = CF0000000000000000000021 /* CookFlowWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		CF0000000000000000000032 /* CookFlowTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CF0000000000000000000043 /* Build configuration list for PBXNativeTarget "CookFlowTests" */;
+			buildPhases = (
+				CF0000000000000000000057 /* Sources */,
+				CF0000000000000000000058 /* Frameworks */,
+				CF0000000000000000000059 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CF0000000000000000000062 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				CF0000000000000000000014 /* AppTests */,
+			);
+			name = CookFlowTests;
+			packageProductDependencies = (
+			);
+			productName = CookFlowTests;
+			productReference = CF0000000000000000000022 /* CookFlowTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -188,6 +233,10 @@
 					};
 					CF0000000000000000000031 = {
 						CreatedOnToolsVersion = 27.2;
+					};
+					CF0000000000000000000032 = {
+						CreatedOnToolsVersion = 27.2;
+						TestTargetID = CF0000000000000000000030;
 					};
 				};
 			};
@@ -213,6 +262,7 @@
 			targets = (
 				CF0000000000000000000030 /* CookFlow */,
 				CF0000000000000000000031 /* CookFlowWidgets */,
+				CF0000000000000000000032 /* CookFlowTests */,
 			);
 		};
 /* End PBXProject section */
@@ -226,6 +276,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		CF0000000000000000000056 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CF0000000000000000000059 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -249,6 +306,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CF0000000000000000000057 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -256,6 +320,11 @@
 			isa = PBXTargetDependency;
 			target = CF0000000000000000000031 /* CookFlowWidgets */;
 			targetProxy = CF0000000000000000000061 /* PBXContainerItemProxy */;
+		};
+		CF0000000000000000000062 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CF0000000000000000000030 /* CookFlow */;
+			targetProxy = CF0000000000000000000063 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -430,6 +499,42 @@
 			};
 			name = Release;
 		};
+		CF00000000000000000000A6 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.cookflow.CookFlowTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CookFlow.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CookFlow";
+			};
+			name = Debug;
+		};
+		CF00000000000000000000A7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = app.cookflow.CookFlowTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/CookFlow.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/CookFlow";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -456,6 +561,15 @@
 			buildConfigurations = (
 				CF00000000000000000000A0 /* Debug */,
 				CF00000000000000000000A1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CF0000000000000000000043 /* Build configuration list for PBXNativeTarget "CookFlowTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CF00000000000000000000A6 /* Debug */,
+				CF00000000000000000000A7 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

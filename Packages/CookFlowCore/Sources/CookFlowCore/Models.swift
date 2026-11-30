@@ -12,6 +12,10 @@ public final class Recipe {
     /// Stable id; the scheduler uses it as the dish id.
     public var id: UUID = UUID()
     public var title: String = ""
+    /// The dish's emoji, shown as its cover until there is a photo. Picked by the
+    /// on-device model when it drafts the recipe; the user can change it.
+    public var emoji: String = RecipeCover.fallbackEmoji
+    /// The photo the recipe was captured from, if any.
     @Attribute(.externalStorage) public var photo: Data?
     public var servings: Int = 2
     public var tags: [String] = []
@@ -28,6 +32,7 @@ public final class Recipe {
 
     public init(
         title: String,
+        emoji: String = RecipeCover.fallbackEmoji,
         servings: Int = 2,
         tags: [String] = [],
         source: RecipeSource = .text,
@@ -35,6 +40,7 @@ public final class Recipe {
         createdAt: Date = Date()
     ) {
         self.title = title
+        self.emoji = emoji
         self.servings = servings
         self.tags = tags
         self.sourceRaw = source.rawValue
@@ -53,6 +59,12 @@ public final class Recipe {
 
     public var orderedSteps: [Step] {
         (steps ?? []).sorted { $0.order < $1.order }
+    }
+
+    /// What the library and detail screens show for this dish. Cook photos join the
+    /// rule in task 5.6; until then it's the capture photo, else the emoji.
+    public var cover: RecipeCover {
+        RecipeCover.resolve(chosen: nil, latestCook: nil, capture: photo, emoji: emoji)
     }
 }
 

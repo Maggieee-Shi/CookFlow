@@ -38,11 +38,20 @@ jobs:
             echo "::endgroup::"
           done
 
-      - name: Build app for iOS Simulator
+      - name: Build app and run app tests on an iOS Simulator
         run: |
           set -euo pipefail
-          xcodebuild build \
+          # First available iPhone simulator on an iOS 27 runtime.
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          ids = [d["udid"] for runtime, ds in sorted(devices.items()) if "iOS-27" in runtime for d in ds if d["name"].startswith("iPhone")]
+          print(ids[0] if ids else "")')
+          if [ -z "$UDID" ]; then
+            echo "::error::No iOS 27 iPhone simulator on this runner."; xcrun simctl list devices available; exit 1
+          fi
+          xcodebuild test \
             -project CookFlow.xcodeproj \
             -scheme CookFlow \
-            -destination 'generic/platform=iOS Simulator' \
+            -destination "platform=iOS Simulator,id=$UDID" \
             CODE_SIGNING_ALLOWED=NO

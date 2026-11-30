@@ -24,6 +24,7 @@ struct SampleDataTests {
                 #expect(later.dependsOn?.map(\.id) == [earlier.id])
             }
             #expect(steps.allSatisfy { $0.activeMin <= $0.durationMin })
+            #expect(recipe.emoji != RecipeCover.fallbackEmoji, "\(recipe.title) has its own emoji")
         }
     }
 

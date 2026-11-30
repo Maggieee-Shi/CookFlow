@@ -1,4 +1,5 @@
 import CookFlowCore
+import Foundation
 import SwiftData
 import SwiftUI
 
@@ -7,14 +8,16 @@ struct CookFlowApp: App {
     let container: ModelContainer
 
     init() {
+        // Unit tests run inside the app; give them a throwaway store with no iCloud sync.
+        let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         do {
-            container = try CookFlowStore.makeContainer(.cloud)
+            container = try CookFlowStore.makeContainer(isTestHost ? .memory : .cloud)
         } catch {
             // Without its store the app can't do anything useful; fail loudly in every build.
             fatalError("Could not open the CookFlow store: \(error)")
         }
         #if DEBUG
-        seedSampleRecipes()
+        if !isTestHost { seedSampleRecipes() }
         #endif
     }
 
