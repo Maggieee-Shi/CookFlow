@@ -78,7 +78,7 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - Guided generation into a `@Generable` draft type; `isAvailable` check; `MockRecipeGenerator`.
   - Acceptance: text → draft works on device; unit tests use the mock.
 
-- [ ] **3.2 Capture screen** — Figma: [Screen/Capture](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=6-139) · [AI unavailable](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=45-676) · [drafting](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=45-740)
+- [x] **3.2 Capture screen** — Figma: [Screen/Capture](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=6-139) · [AI unavailable](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=45-676) · [drafting](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=45-740) (done Nov 29: + on Recipes opens Capture; dish photo (camera or library) → model with the photo kept as cover; menu photo → Vision text → model; pasted text → model, or read line by line by `PlainTextRecipeParser` when Apple Intelligence is off; a pasted link is fetched and its schema.org recipe used; Type it opens a blank editor. Every path ends in the review editor. Menu photos use the camera/library plus Vision text recognition rather than a VisionKit live scanner. Paste → draft checked in the simulator with the real model)
   - Photo, menu scan (VisionKit), paste text, type manually; "Apple Intelligence not available" state hides photo capture.
   - Acceptance: each input reaches the editor with a draft; unavailable state matches its frame.
 

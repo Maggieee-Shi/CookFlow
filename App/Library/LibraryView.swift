@@ -1,4 +1,5 @@
 import CookFlowCore
+import RecipeAI
 import SwiftData
 import SwiftUI
 
@@ -8,8 +9,8 @@ struct LibraryView: View {
     @Query private var sessions: [CookSession]
     @State private var model = LibraryViewModel()
 
-    /// Typing a recipe by hand; task 3.2 puts the capture choices in front of it.
     @State private var isAddingRecipe = false
+    @Environment(\.recipeGenerator) private var generator
     /// Opens tonight's timeline (task 2.6); does nothing until that screen exists.
     var onOpenTonight: () -> Void = {}
 
@@ -56,7 +57,7 @@ struct LibraryView: View {
             .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $isAddingRecipe) {
-                RecipeEditorView(draft: .blank())
+                CaptureView(generator: generator)
             }
             .navigationDestination(for: UUID.self) { id in
                 if let recipe = recipes.first(where: { $0.id == id }) {
