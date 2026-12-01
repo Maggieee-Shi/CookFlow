@@ -10,6 +10,7 @@ struct CookingModeView: View {
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.cookingAlerts) private var cookingAlerts
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
@@ -38,7 +39,16 @@ struct CookingModeView: View {
                 .padding(.vertical, DesignTokens.Spacing.sm)
             }
             .onChange(of: snapshot.isFinished) { _, finished in
-                if finished { model.finishIfDone(session, now: now); try? context.save(); dismiss() }
+                if finished {
+                    model.finishIfDone(session, now: now)
+                    try? context.save()
+                    model.syncOutside(session, now: now)
+                    dismiss()
+                }
+            }
+            .onChange(of: snapshot.running.map(\.step.id)) { _, _ in
+                // A hands-off step finished in the background: refresh the Live Activity.
+                model.syncOutside(session, now: now)
             }
             .onChange(of: snapshot.current?.id) { _, _ in
                 if let step = snapshot.current {
@@ -49,7 +59,9 @@ struct CookingModeView: View {
         .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
+            model.alerts = cookingAlerts
             model.begin(session, context: context)
+            model.syncOutside(session)
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
@@ -78,7 +90,7 @@ struct CookingModeView: View {
 
     private var controls: some View {
         HStack(spacing: DesignTokens.Spacing.md) {
-            Button(model.isPaused ? "Resume" : "Pause") { model.togglePause() }
+            Button(model.isPaused ? "Resume" : "Pause") { model.togglePause(session) }
                 .buttonStyle(StickerButtonStyle(kind: .secondary))
                 .accessibilityHint(model.isPaused ? "Restarts the step timer" : "Stops the step timer")
             Button {

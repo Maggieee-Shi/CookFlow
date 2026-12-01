@@ -103,9 +103,9 @@ struct CookingModelTests {
         let s = CookingSnapshot(session: session, now: start)
         let duration = TimeInterval(try #require(s.current).durationMin * 60)
         #expect(model.remaining(s, now: start.addingTimeInterval(60)) == duration - 60)
-        model.togglePause(now: start.addingTimeInterval(60))
+        model.togglePause(nil, now: start.addingTimeInterval(60))
         #expect(model.remaining(s, now: start.addingTimeInterval(600)) == duration - 60)
-        model.togglePause(now: start.addingTimeInterval(600))
+        model.togglePause(nil, now: start.addingTimeInterval(600))
         #expect(model.remaining(s, now: start.addingTimeInterval(660)) == duration - 120)
     }
 

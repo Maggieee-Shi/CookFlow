@@ -95,9 +95,16 @@ struct CookingSnapshot: Equatable {
 @MainActor
 @Observable
 final class CookingViewModel {
-    /// Pause is kept in memory for now; timers that survive the app closing come with 5.2/5.5.
+    /// Pause is kept in memory for now; saving it comes with 5.5.
     private(set) var pausedAt: Date?
     private(set) var pausedSeconds: TimeInterval = 0
+    /// Shows cooking outside the app (Live Activity, step-timer notifications).
+    var alerts: (any CookingAlerts)?
+    /// The latest outside update; each one waits for the one before, so they apply in order.
+    private(set) var outsideTask: Task<Void, Never>?
+    /// What was last sent outside, so unchanged state is not sent again.
+    private var lastOutside: CookingOutside?
+    private var hasEndedOutside = false
 
     var isPaused: Bool { pausedAt != nil }
 
@@ -109,6 +116,10 @@ final class CookingViewModel {
         session.status = .cooking
         session.markStarted(first.id, at: now)
         try? context.save()
+        if let alerts {
+            enqueue { await alerts.requestPermission() }
+        }
+        syncOutside(session, now: now)
     }
 
     /// Finishes the current step and starts the next. A step with hands-off time left
@@ -127,6 +138,7 @@ final class CookingViewModel {
         }
         finishIfDone(session, now: now)
         try? context.save()
+        syncOutside(session, now: now)
     }
 
     /// Marks the session finished once every step is done and nothing is running.
@@ -136,12 +148,40 @@ final class CookingViewModel {
         }
     }
 
-    func togglePause(now: Date = Date()) {
+    func togglePause(_ session: CookSession? = nil, now: Date = Date()) {
         if let pausedAt {
             pausedSeconds += now.timeIntervalSince(pausedAt)
             self.pausedAt = nil
         } else {
             pausedAt = now
+        }
+        if let session { syncOutside(session, now: now) }
+    }
+
+    /// Brings the Live Activity and step alerts in line with the session: shows the
+    /// current step while cooking, ends both once the meal is finished.
+    func syncOutside(_ session: CookSession, now: Date = Date()) {
+        guard let alerts else { return }
+        let sessionID = session.id
+        let snapshot = CookingSnapshot(session: session, now: now)
+        if session.status == .cooking,
+           let outside = CookingOutside.make(snapshot: snapshot, pausedAt: pausedAt, pausedSeconds: pausedSeconds, now: now) {
+            guard outside != lastOutside else { return }
+            lastOutside = outside
+            hasEndedOutside = false
+            enqueue { await alerts.show(outside, sessionID: sessionID) }
+        } else if !hasEndedOutside, lastOutside != nil || session.status == .finished {
+            lastOutside = nil
+            hasEndedOutside = true
+            enqueue { await alerts.end(sessionID: sessionID) }
+        }
+    }
+
+    private func enqueue(_ work: @escaping @Sendable () async -> Void) {
+        let previous = outsideTask
+        outsideTask = Task {
+            await previous?.value
+            await work()
         }
     }
 
