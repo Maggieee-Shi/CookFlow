@@ -247,7 +247,7 @@ struct CloudKitSchemaTests {
     @Test("no unique attributes, every attribute optional or defaulted, every relationship optional with an inverse")
     func cloudKitRules() {
         let schema = CookFlowStore.schema
-        #expect(schema.entities.count == 6)
+        #expect(schema.entities.count == 7)
         for entity in schema.entities {
             for attribute in entity.attributes {
                 #expect(!attribute.isUnique, "\(entity.name).\(attribute.name) is unique")

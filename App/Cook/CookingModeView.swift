@@ -11,8 +11,18 @@ struct CookingModeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.cookingAlerts) private var cookingAlerts
+    /// Minutes late at the last step; set once dinner is served, which shows CookDoneView.
+    @State private var servedMinutesLate: Int?
 
     var body: some View {
+        if let servedMinutesLate {
+            CookDoneView(session: session, minutesLate: servedMinutesLate) { dismiss() }
+        } else {
+            cooking
+        }
+    }
+
+    private var cooking: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let now = timeline.date
             let snapshot = CookingSnapshot(session: session, now: now, originalServeAt: model.originalServeAt(session, context: context))
@@ -38,12 +48,17 @@ struct CookingModeView: View {
                 .padding(.horizontal, DesignTokens.Spacing.lg)
                 .padding(.vertical, DesignTokens.Spacing.sm)
             }
-            .onChange(of: snapshot.isFinished) { _, finished in
+            .onChange(of: snapshot.isFinished, initial: true) { _, finished in
                 if finished {
                     model.finishIfDone(session, now: now)
                     try? context.save()
                     model.syncOutside(session, now: now)
-                    dismiss()
+                    // Late compared with when the meal really finished, not when this opened.
+                    let finishedAt = min(now, snapshot.serveAt ?? now)
+                    let original = model.originalServeAt(session, context: context) ?? finishedAt
+                    withAnimation(reduceMotion ? nil : .snappy) {
+                        servedMinutesLate = Int(finishedAt.timeIntervalSince(original) / 60)
+                    }
                 }
             }
             .onChange(of: snapshot.running.map(\.step.id)) { _, _ in

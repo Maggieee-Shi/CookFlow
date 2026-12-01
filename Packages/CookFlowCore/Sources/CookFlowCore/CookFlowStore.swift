@@ -15,7 +15,7 @@ public enum CookFlowStore {
     }
 
     public static var models: [any PersistentModel.Type] {
-        [Recipe.self, Ingredient.self, Step.self, Equipment.self, PantryItem.self, CookSession.self]
+        [Recipe.self, Ingredient.self, Step.self, Equipment.self, PantryItem.self, CookSession.self, CookPhoto.self]
     }
 
     public static var schema: Schema {

@@ -6,7 +6,13 @@ struct CameraPicker: UIViewControllerRepresentable {
     let onPicked: (UIImage) -> Void
     @Environment(\.dismiss) private var dismiss
 
-    static var isAvailable: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) }
+    static var isAvailable: Bool {
+        #if DEBUG
+        // UI tests and simulator checks pick from the photo library instead.
+        if ProcessInfo.processInfo.arguments.contains("-noCamera") { return false }
+        #endif
+        return UIImagePickerController.isSourceTypeAvailable(.camera)
+    }
 
     func makeUIViewController(context: Context) -> UIImagePickerController {
         let picker = UIImagePickerController()

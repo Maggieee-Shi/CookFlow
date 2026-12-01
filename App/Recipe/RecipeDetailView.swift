@@ -74,6 +74,11 @@ struct RecipeDetailView: View {
 
             addButton
 
+            if let cooked = model.cookedText {
+                CookedRow(title: cooked, photos: model.cookedPhotos)
+                    .padding(.top, DesignTokens.Spacing.sm)
+            }
+
             HStack {
                 Text("Ingredients")
                     .tokenFont(.title3)
@@ -229,4 +234,43 @@ struct StepCard: View {
         if let recipe { RecipeDetailView(recipe: recipe) }
     }
     .modelContainer(container)
+}
+
+/// "Cooked 3 times" and the photos from each cook. Figma: Screen/RecipeDetail (cooked).
+private struct CookedRow: View {
+    let title: String
+    let photos: [CookedPhoto]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.md) {
+            Text(title)
+                .tokenFont(.title3)
+                .foregroundStyle(DesignTokens.Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            if !photos.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(alignment: .top, spacing: DesignTokens.Spacing.md) {
+                        ForEach(photos) { photo in
+                            VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
+                                Color.clear
+                                    .frame(width: 104, height: 104)
+                                    .overlay {
+                                        if let image = UIImage(data: photo.image) {
+                                            Image(uiImage: image).resizable().scaledToFill()
+                                        }
+                                    }
+                                    .sticker(cornerRadius: DesignTokens.Radius.md)
+                                Text(photo.takenAt, format: .dateTime.month(.abbreviated).day())
+                                    .tokenFont(.caption)
+                                    .foregroundStyle(DesignTokens.Color.textSecondary)
+                            }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Photo from \(photo.takenAt.formatted(date: .abbreviated, time: .omitted))")
+                        }
+                    }
+                    .padding(.bottom, DesignTokens.Sticker.shadowOffset)
+                }
+            }
+        }
+    }
 }

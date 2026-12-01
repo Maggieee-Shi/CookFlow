@@ -46,6 +46,20 @@ final class RecipeDetailViewModel {
     func decreaseServings() { if canDecreaseServings { servings -= 1 } }
     func increaseServings() { if canIncreaseServings { servings += 1 } }
 
+    /// "Cooked 3 times"; nil before the first finished cook.
+    var cookedText: String? {
+        let count = recipe.finishedCooks.count
+        guard count > 0 else { return nil }
+        return count == 1 ? "Cooked once" : "Cooked \(count) times"
+    }
+
+    /// Photos from cooking this dish, newest first, for the "Cooked" row.
+    var cookedPhotos: [CookedPhoto] {
+        recipe.cookPhotos.compactMap { photo in
+            photo.image.map { CookedPhoto(id: photo.id, image: $0, takenAt: photo.takenAt) }
+        }
+    }
+
     var servingsText: String { servings == 1 ? "1 serving" : "\(servings) servings" }
 
     // MARK: Rows
@@ -111,4 +125,11 @@ final class RecipeDetailViewModel {
 
 extension ClosedRange where Bound == Int {
     func clamped(_ value: Int) -> Int { Swift.min(Swift.max(value, lowerBound), upperBound) }
+}
+
+/// One thumbnail in the recipe's "Cooked N times" row.
+struct CookedPhoto: Identifiable, Equatable {
+    let id: UUID
+    let image: Data
+    let takenAt: Date
 }

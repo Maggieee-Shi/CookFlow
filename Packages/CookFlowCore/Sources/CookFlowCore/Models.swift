@@ -29,6 +29,8 @@ public final class Recipe {
     public var steps: [Step]? = []
     @Relationship(inverse: \CookSession.recipes)
     public var cookSessions: [CookSession]? = []
+    /// The cook photo the user picked as this dish's cover.
+    public var coverPhoto: CookPhoto?
 
     public init(
         title: String,
@@ -61,10 +63,22 @@ public final class Recipe {
         (steps ?? []).sorted { $0.order < $1.order }
     }
 
-    /// What the library and detail screens show for this dish. Cook photos join the
-    /// rule in task 5.6; until then it's the capture photo, else the emoji.
+    /// What every screen shows for this dish: its cook photo, else the capture photo,
+    /// else the emoji. Saving a photo after cooking makes it the cover of the dishes
+    /// the cook ticked, so the cover is the latest photo picked for this dish; a photo
+    /// from a meal where this dish was unticked never becomes its cover.
     public var cover: RecipeCover {
-        RecipeCover.resolve(chosen: nil, latestCook: nil, capture: photo, emoji: emoji)
+        RecipeCover.resolve(chosen: coverPhoto?.image, latestCook: nil, capture: photo, emoji: emoji)
+    }
+
+    /// Finished cooks of this dish, newest first.
+    public var finishedCooks: [CookSession] {
+        (cookSessions ?? []).filter { $0.status == .finished }.sorted { $0.createdAt > $1.createdAt }
+    }
+
+    /// Photos from every cook of this dish, newest first.
+    public var cookPhotos: [CookPhoto] {
+        (cookSessions ?? []).flatMap { $0.photos ?? [] }.sorted { $0.takenAt > $1.takenAt }
     }
 }
 
@@ -190,6 +204,10 @@ public final class CookSession {
     public var progress: [StepProgress] = []
     public var statusRaw: String = CookSessionStatus.planned.rawValue
     public var createdAt: Date = Date()
+    /// One line on how it turned out, for the diary.
+    public var note: String = ""
+    @Relationship(deleteRule: .cascade, inverse: \CookPhoto.session)
+    public var photos: [CookPhoto]? = []
 
     public init(targetServeAt: Date?, createdAt: Date = Date()) {
         self.targetServeAt = targetServeAt
@@ -237,5 +255,25 @@ public final class CookSession {
         change(&entry)
         progress.removeAll { $0.stepID == stepID }
         progress.append(entry)
+    }
+}
+
+
+/// A photo taken after cooking. It goes in the diary with its session and can be
+/// the cover of the dishes the user picked.
+@Model
+public final class CookPhoto {
+    public var id: UUID = UUID()
+    /// JPEG, downscaled to about 2048 px before saving so iCloud storage stays small.
+    @Attribute(.externalStorage) public var image: Data?
+    public var takenAt: Date = Date()
+    public var session: CookSession?
+    /// The dishes this photo is the cover of.
+    @Relationship(inverse: \Recipe.coverPhoto)
+    public var coverFor: [Recipe]? = []
+
+    public init(image: Data, takenAt: Date = Date()) {
+        self.image = image
+        self.takenAt = takenAt
     }
 }
