@@ -51,7 +51,7 @@ struct CookingModeView: View {
                 model.syncOutside(session, now: now)
             }
             .onChange(of: snapshot.current?.id) { _, _ in
-                model.clearPause()
+                model.clearPause(session)
                 model.syncOutside(session, now: now)
                 if let step = snapshot.current {
                     AccessibilityNotification.Announcement("Next: \(step.dishTitle). \(step.text)").post()
@@ -62,6 +62,7 @@ struct CookingModeView: View {
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             model.alerts = cookingAlerts
+            model.restore(session)
             model.begin(session, context: context)
             model.refresh(session, context: context)
             model.syncOutside(session)

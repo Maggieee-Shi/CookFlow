@@ -100,7 +100,7 @@ struct CookingSnapshot: Equatable {
 @MainActor
 @Observable
 final class CookingViewModel {
-    /// Pause is kept in memory for now; saving it comes with 5.5.
+    /// The step timer's pause; saved in `pauseStore` so it survives the app being killed.
     private(set) var pausedAt: Date?
     private(set) var pausedSeconds: TimeInterval = 0
     /// Shows cooking outside the app (Live Activity, step-timer notifications).
@@ -110,6 +110,8 @@ final class CookingViewModel {
     /// What was last sent outside, so unchanged state is not sent again.
     private var lastOutside: CookingOutside?
     private var hasEndedOutside = false
+    /// Where the pause is kept between launches.
+    var pauseStore = CookingPauseStore.standard
     /// Re-plans the rest of the meal whenever a step starts.
     var replanner = CookingReplanner()
     /// The serve time the cook started out with, worked out once per session.
@@ -117,6 +119,17 @@ final class CookingViewModel {
     @ObservationIgnored private var original: (sessionID: UUID, serveAt: Date)?
 
     var isPaused: Bool { pausedAt != nil }
+
+    /// Puts back the pause saved for this session, after the app was killed.
+    func restore(_ session: CookSession) {
+        let saved = pauseStore.load(session.id)
+        pausedAt = saved?.pausedAt
+        pausedSeconds = saved?.pausedSeconds ?? 0
+    }
+
+    private func savePause(_ session: CookSession) {
+        pauseStore.save(CookingPause(pausedAt: pausedAt, pausedSeconds: pausedSeconds), for: session.id)
+    }
 
     /// Starts the first step if nothing has started yet.
     func begin(_ session: CookSession, context: ModelContext, now: Date = Date()) {
@@ -153,6 +166,7 @@ final class CookingViewModel {
         }
         pausedAt = nil
         pausedSeconds = 0
+        savePause(session)
         // Re-plan from what really happened, then start whichever step the new plan
         // puts first, and re-plan again so that step is fixed at its real start.
         let kitchen = CookingReplanner.kitchen(in: context)
@@ -188,13 +202,17 @@ final class CookingViewModel {
         } else {
             pausedAt = now
         }
-        if let session { syncOutside(session, now: now) }
+        if let session {
+            savePause(session)
+            syncOutside(session, now: now)
+        }
     }
 
     /// Forgets a pause when the step changed elsewhere (Siri's "next step").
-    func clearPause() {
+    func clearPause(_ session: CookSession? = nil) {
         pausedAt = nil
         pausedSeconds = 0
+        if let session { savePause(session) }
     }
 
     /// Brings the Live Activity and step alerts in line with the session: shows the
