@@ -75,7 +75,7 @@ struct RecipeDetailView: View {
             addButton
 
             if let cooked = model.cookedText {
-                CookedRow(title: cooked, photos: model.cookedPhotos)
+                CookedRow(title: cooked, photos: model.cookedPhotos, recipe: model.recipe)
                     .padding(.top, DesignTokens.Spacing.sm)
             }
 
@@ -240,13 +240,21 @@ struct StepCard: View {
 private struct CookedRow: View {
     let title: String
     let photos: [CookedPhoto]
+    let recipe: Recipe
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.md) {
-            Text(title)
-                .tokenFont(.title3)
-                .foregroundStyle(DesignTokens.Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline) {
+                Text(title)
+                    .tokenFont(.title3)
+                    .foregroundStyle(DesignTokens.Color.textPrimary)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                NavigationLink("See all") { DiaryView(recipe: recipe) }
+                    .tokenFont(.subheadline)
+                    .foregroundStyle(DesignTokens.Color.accentPrimary)
+                    .accessibilityHint("Opens every meal with this dish in the diary")
+            }
             if !photos.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: DesignTokens.Spacing.md) {

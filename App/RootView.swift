@@ -24,7 +24,7 @@ struct RootView: View {
                 TonightTimelineView()
             }
             Tab("Diary", systemImage: "photo.on.rectangle", value: .diary) {
-                NotBuiltYetView(title: "Diary", task: "5.7")
+                DiaryView { selection = .plan }
             }
         }
         .tint(DesignTokens.Color.accentHighlight)
@@ -39,17 +39,6 @@ struct RootView: View {
                 resumed = session
             }
         }
-    }
-}
-
-/// Stand-in for tabs whose screens come in later tasks.
-private struct NotBuiltYetView: View {
-    let title: String
-    let task: String
-
-    var body: some View {
-        ContentUnavailableView(title, systemImage: "hammer", description: Text("Coming in task \(task)."))
-            .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
     }
 }
 
