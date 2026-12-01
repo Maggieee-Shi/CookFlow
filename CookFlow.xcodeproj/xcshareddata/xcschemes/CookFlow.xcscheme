@@ -38,6 +38,16 @@
                ReferencedContainer = "container:CookFlow.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "CF0000000000000000000033"
+               BuildableName = "CookFlowUITests.xctest"
+               BlueprintName = "CookFlowUITests"
+               ReferencedContainer = "container:CookFlow.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
    </TestAction>
    <LaunchAction

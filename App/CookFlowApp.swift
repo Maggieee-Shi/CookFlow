@@ -1,6 +1,7 @@
 import AppIntents
 import CookFlowCore
 import Foundation
+import RecipeAI
 import SwiftData
 import SwiftUI
 
@@ -12,7 +13,7 @@ struct CookFlowApp: App {
         // Unit tests run inside the app; give them a throwaway store with no iCloud sync.
         let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
         do {
-            container = try CookFlowStore.makeContainer(isTestHost ? .memory : .cloud)
+            container = try CookFlowStore.makeContainer(isTestHost || UITestMode.isOn ? .memory : .cloud)
         } catch {
             // Without its store the app can't do anything useful; fail loudly in every build.
             fatalError("Could not open the CookFlow store: \(error)")
@@ -21,13 +22,14 @@ struct CookFlowApp: App {
         let container = container
         AppDependencyManager.shared.add(dependency: { container })
         #if DEBUG
-        if !isTestHost { seedSampleRecipes() }
+        if !isTestHost, !UITestMode.isOn { seedSampleRecipes() }
         #endif
     }
 
     var body: some Scene {
         WindowGroup {
             RootView()
+                .environment(\.recipeGenerator, UITestMode.recipeGenerator)
         }
         .modelContainer(container)
     }

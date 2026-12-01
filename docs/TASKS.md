@@ -132,8 +132,9 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 - [ ] **6.1 TestFlight build** (Jan 3)
   - Acceptance: fastlane uploads a build; external group created; Beta App Review submitted.
 
-- [ ] **6.2 UI test for main flow**
+- [x] **6.2 UI test for main flow**
   - Acceptance: XCUITest capture (text) → save → plan → first cooking step passes in CI.
+  - Done Dec 1: new `CookFlowUITests` target (folder `UITests/`) in the CookFlow scheme, so CI runs it with the other tests. `MainFlowUITests` starts on an empty library, pastes a two-step recipe, reads it, checks the title, saves, adds it to tonight on the Plan tab, taps Start cooking on the Cook tab (allowing notifications if asked) and checks cooking mode shows step 1 of 2. The test launches the app with the DEBUG-only `-uiTesting` argument: an in-memory store with no sample recipes and Apple Intelligence treated as off, so the pasted text goes through the line-by-line reader and the result is the same on every simulator. The on-device model path is not part of this test. Takes about 1.5–2 minutes on the simulator.
 
 - [ ] **6.3 Fix tester feedback**
   - Acceptance: every crash and every P1 issue from testers fixed or written up.
