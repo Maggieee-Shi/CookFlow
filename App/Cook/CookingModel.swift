@@ -158,6 +158,12 @@ final class CookingViewModel {
         if let session { syncOutside(session, now: now) }
     }
 
+    /// Forgets a pause when the step changed elsewhere (Siri's "next step").
+    func clearPause() {
+        pausedAt = nil
+        pausedSeconds = 0
+    }
+
     /// Brings the Live Activity and step alerts in line with the session: shows the
     /// current step while cooking, ends both once the meal is finished.
     func syncOutside(_ session: CookSession, now: Date = Date()) {

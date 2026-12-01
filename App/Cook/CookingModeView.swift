@@ -51,6 +51,8 @@ struct CookingModeView: View {
                 model.syncOutside(session, now: now)
             }
             .onChange(of: snapshot.current?.id) { _, _ in
+                model.clearPause()
+                model.syncOutside(session, now: now)
                 if let step = snapshot.current {
                     AccessibilityNotification.Announcement("Next: \(step.dishTitle). \(step.text)").post()
                 }

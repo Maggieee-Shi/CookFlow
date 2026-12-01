@@ -1,3 +1,4 @@
+import AppIntents
 import CookFlowCore
 import Foundation
 import SwiftData
@@ -16,6 +17,9 @@ struct CookFlowApp: App {
             // Without its store the app can't do anything useful; fail loudly in every build.
             fatalError("Could not open the CookFlow store: \(error)")
         }
+        // Siri's "next step" (NextStepIntent) works on the same store.
+        let container = container
+        AppDependencyManager.shared.add(dependency: { container })
         #if DEBUG
         if !isTestHost { seedSampleRecipes() }
         #endif
