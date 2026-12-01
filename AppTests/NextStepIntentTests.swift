@@ -43,7 +43,8 @@ struct NextStepIntentTests {
         let reply = await NextStepIntent.advance(context: context, alerts: nil, now: now)
 
         let after = CookingSnapshot(session: session, now: now)
-        #expect(after.current == second)
+        #expect(after.current?.id == second.id)
+        #expect(after.current?.plannedStart == now)
         #expect(session.progress.first { $0.stepID == first.id }?.finishedAt != nil)
         #expect(reply == "Next, \(second.dishTitle): \(second.text)")
     }

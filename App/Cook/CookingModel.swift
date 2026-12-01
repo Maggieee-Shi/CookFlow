@@ -44,14 +44,17 @@ struct CookingSnapshot: Equatable {
     let upNext: [CookingStep]
     /// One flag per step, in plan order: started or done.
     let progress: [Bool]
+    /// When dinner will be ready on the current (re-planned) timeline.
     let serveAt: Date?
-    /// How far behind the plan the current step started, in whole minutes.
+    /// How much later than the cook started out with dinner will be ready, in whole minutes.
     let minutesBehind: Int
 
     var isFinished: Bool { !steps.isEmpty && current == nil && running.isEmpty && upNext.isEmpty }
 
+    /// `originalServeAt` is the serve time the cook started out with; without it the
+    /// status reads "On time".
     @MainActor
-    init(session: CookSession, now: Date) {
+    init(session: CookSession, now: Date, originalServeAt: Date? = nil) {
         let byID = Dictionary(
             (session.recipes ?? []).flatMap { recipe in recipe.orderedSteps.map { ($0.id, ($0, recipe)) } },
             uniquingKeysWith: { first, _ in first }
@@ -76,9 +79,11 @@ struct CookingSnapshot: Equatable {
         }
         upNext = Array(steps.filter { progress[$0.id]?.startedAt == nil }.prefix(2))
         self.progress = steps.map { progress[$0.id]?.startedAt != nil }
-        serveAt = session.targetServeAt ?? steps.map(\.plannedEnd).max()
-        if let current, let started = currentStartedAt {
-            minutesBehind = max(0, Int(started.timeIntervalSince(current.plannedStart) / 60))
+        // Never earlier than anything still running in the background.
+        let serveAt = (steps.map(\.plannedEnd) + running.map(\.endsAt)).max() ?? session.targetServeAt
+        self.serveAt = serveAt
+        if let serveAt, let originalServeAt {
+            minutesBehind = max(0, Int((serveAt.timeIntervalSince(originalServeAt) / 60).rounded()))
         } else {
             minutesBehind = 0
         }
@@ -105,6 +110,11 @@ final class CookingViewModel {
     /// What was last sent outside, so unchanged state is not sent again.
     private var lastOutside: CookingOutside?
     private var hasEndedOutside = false
+    /// Re-plans the rest of the meal whenever a step starts.
+    var replanner = CookingReplanner()
+    /// The serve time the cook started out with, worked out once per session.
+    /// Not observed: it is filled in while the view reads it.
+    @ObservationIgnored private var original: (sessionID: UUID, serveAt: Date)?
 
     var isPaused: Bool { pausedAt != nil }
 
@@ -115,11 +125,21 @@ final class CookingViewModel {
         guard let first = snapshot.upNext.first else { return }
         session.status = .cooking
         session.markStarted(first.id, at: now)
+        // Starting later (or earlier) than planned moves the rest of the meal with it.
+        replanner.replan(session, kitchen: CookingReplanner.kitchen(in: context), now: now)
         try? context.save()
         if let alerts {
             enqueue { await alerts.requestPermission() }
         }
         syncOutside(session, now: now)
+    }
+
+    /// Brings the plan up to date when cooking mode opens again, after time away.
+    func refresh(_ session: CookSession, context: ModelContext, now: Date = Date()) {
+        guard session.status == .cooking else { return }
+        let before = session.plan
+        replanner.replan(session, kitchen: CookingReplanner.kitchen(in: context), now: now)
+        if session.plan != before { try? context.save() }
     }
 
     /// Finishes the current step and starts the next. A step with hands-off time left
@@ -133,12 +153,25 @@ final class CookingViewModel {
         }
         pausedAt = nil
         pausedSeconds = 0
-        if let next = snapshot.upNext.first {
+        // Re-plan from what really happened, then start whichever step the new plan
+        // puts first, and re-plan again so that step is fixed at its real start.
+        let kitchen = CookingReplanner.kitchen(in: context)
+        replanner.replan(session, kitchen: kitchen, now: now)
+        if let next = CookingSnapshot(session: session, now: now).upNext.first {
             session.markStarted(next.id, at: now)
+            replanner.replan(session, kitchen: kitchen, now: now)
         }
         finishIfDone(session, now: now)
         try? context.save()
         syncOutside(session, now: now)
+    }
+
+    /// The serve time the cook started out with (asked for, or as first planned).
+    func originalServeAt(_ session: CookSession, context: ModelContext) -> Date? {
+        if let original, original.sessionID == session.id { return original.serveAt }
+        guard let serveAt = replanner.originalServeAt(session, kitchen: CookingReplanner.kitchen(in: context)) else { return nil }
+        original = (session.id, serveAt)
+        return serveAt
     }
 
     /// Marks the session finished once every step is done and nothing is running.

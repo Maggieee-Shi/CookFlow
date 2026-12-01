@@ -15,7 +15,7 @@ struct CookingModeView: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { timeline in
             let now = timeline.date
-            let snapshot = CookingSnapshot(session: session, now: now)
+            let snapshot = CookingSnapshot(session: session, now: now, originalServeAt: model.originalServeAt(session, context: context))
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
                     topBar(snapshot)
@@ -63,6 +63,7 @@ struct CookingModeView: View {
             UIApplication.shared.isIdleTimerDisabled = true
             model.alerts = cookingAlerts
             model.begin(session, context: context)
+            model.refresh(session, context: context)
             model.syncOutside(session)
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }

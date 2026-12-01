@@ -84,16 +84,17 @@ struct CookingModelTests {
         #expect(session.status == .finished)
     }
 
-    @Test("starting a step late shows how far behind; on time otherwise")
+    @Test("status reads on time until the serve time slips, then how far behind")
     func behind() throws {
-        let model = CookingViewModel()
-        model.begin(session, context: context, now: start)
-        #expect(snapshot.statusText { _ in "7:00" } == "On time · serve 7:00")
-        let late = CookingSnapshot(session: session, now: start)
-        let first = try #require(late.current)
-        session.progress = [StepProgress(stepID: first.id, startedAt: first.plannedStart.addingTimeInterval(8 * 60), finishedAt: nil)]
-        #expect(CookingSnapshot(session: session, now: start).minutesBehind == 8)
-        #expect(CookingSnapshot(session: session, now: start).statusText { _ in "7:00" } == "8 min behind · serve 7:00")
+        CookingViewModel().begin(session, context: context, now: start)
+        let serve = try #require(snapshot.serveAt)
+        let onTime = CookingSnapshot(session: session, now: start, originalServeAt: serve)
+        #expect(onTime.minutesBehind == 0)
+        #expect(onTime.statusText { _ in "7:00" } == "On time · serve 7:00")
+        let late = CookingSnapshot(session: session, now: start, originalServeAt: serve.addingTimeInterval(-8 * 60))
+        #expect(late.minutesBehind == 8)
+        #expect(late.statusText { _ in "7:08" } == "8 min behind · serve 7:08")
+        #expect(CookingSnapshot(session: session, now: start).minutesBehind == 0)
     }
 
     @Test("the countdown runs from the step's start and stops while paused")
