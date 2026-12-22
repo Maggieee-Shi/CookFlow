@@ -60,8 +60,18 @@ jobs:
           if [ -z "$UDID" ]; then
             echo "::error::No iOS 27 iPhone simulator on this runner."; xcrun simctl list devices available; exit 1
           fi
-          xcodebuild test \
-            -project CookFlow.xcodeproj \
-            -scheme CookFlow \
-            -destination "platform=iOS Simulator,id=$UDID" \
-            CODE_SIGNING_ALLOWED=NO
+          xcrun simctl boot "$UDID" || true  # Boots while the app builds.
+          args=(-project CookFlow.xcodeproj -scheme CookFlow -destination "platform=iOS Simulator,id=$UDID" CODE_SIGNING_ALLOWED=NO)
+          xcodebuild build-for-testing -quiet "${args[@]}"
+          xcrun simctl bootstatus "$UDID" -b
+          # Unit tests, then UI tests. A second try only when the simulator never started
+          # the tests; a failing test fails the build straight away.
+          for target in CookFlowTests CookFlowUITests; do
+            for try in 1 2; do
+              if xcodebuild test-without-building "${args[@]}" -only-testing:"$target" 2>&1 | tee "$target.log"; then break; fi
+              if [ "$try" = 2 ] || ! grep -qE "hung before establishing connection|Failed to launch|failed to preflight" "$target.log"; then exit 1; fi
+              echo "::warning::$target never started; restarting the simulator."
+              xcrun simctl shutdown "$UDID" || true
+              xcrun simctl bootstatus "$UDID" -b
+            done
+          done
