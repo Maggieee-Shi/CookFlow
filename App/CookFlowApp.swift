@@ -12,8 +12,12 @@ struct CookFlowApp: App {
     init() {
         // Unit tests run inside the app; give them a throwaway store with no iCloud sync.
         let isTestHost = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        var usesThrowawayStore = isTestHost || UITestMode.isOn
+        #if DEBUG
+        usesThrowawayStore = usesThrowawayStore || CloudSchemaSetup.isOn
+        #endif
         do {
-            container = try CookFlowStore.makeContainer(isTestHost || UITestMode.isOn ? .memory : .cloud)
+            container = try CookFlowStore.makeContainer(usesThrowawayStore ? .memory : .cloud)
         } catch {
             // Without its store the app can't do anything useful; fail loudly in every build.
             fatalError("Could not open the CookFlow store: \(error)")
@@ -22,7 +26,8 @@ struct CookFlowApp: App {
         let container = container
         AppDependencyManager.shared.add(dependency: { container })
         #if DEBUG
-        if !isTestHost, !UITestMode.isOn { seedSampleRecipes() }
+        if CloudSchemaSetup.isOn { CloudSchemaSetup.runAndQuit() }
+        if !usesThrowawayStore { seedSampleRecipes() }
         #endif
     }
 
