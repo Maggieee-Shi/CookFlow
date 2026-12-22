@@ -3,20 +3,36 @@ import Shopping
 import SwiftData
 import SwiftUI
 
-/// The shopping list on the Plan screen: what's left to buy, by aisle.
-/// Figma: Screen/MealPlan "Grocery list"; rows are the Checklist Row component.
+/// The shopping list on the Plan screen, for all dishes by aisle or dish by dish.
+/// Ticked means "buy". Figma: Screen/MealPlan (tick to buy), Screen/MealPlan (by dish).
 struct GroceryListCard: View {
+    enum Grouping { case total, byDish }
+
     let list: ShoppingList
-    let onTick: (GroceryItem) -> Void
+    let grouping: Grouping
+    let onToggle: (GroceryItem) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(Array(list.toBuyByAisle.enumerated()), id: \.element.aisle) { index, group in
-                if index > 0 { Divider().overlay(DesignTokens.Color.borderDefault) }
-                AisleHeader(title: group.aisle.title)
-                ForEach(group.items, id: \.self) { item in
-                    ChecklistRow(emoji: list.emoji(for: item), name: item.name, amount: amountText(item), checked: false) {
-                        onTick(item)
+            switch grouping {
+            case .total:
+                let groups = list.byAisle
+                ForEach(Array(groups.enumerated()), id: \.element.aisle) { index, group in
+                    if index > 0 { divider }
+                    AisleHeader(title: group.aisle.title)
+                    ForEach(group.items, id: \.self) { row($0) }
+                }
+                if !list.stapleItems.isEmpty {
+                    if !groups.isEmpty { divider }
+                    AisleHeader(title: "ALWAYS HAVE")
+                    ForEach(list.stapleItems, id: \.self) { row($0) }
+                }
+            case .byDish:
+                ForEach(Array(list.dishes.enumerated()), id: \.element.id) { index, dish in
+                    if index > 0 { divider }
+                    DishHeader(emoji: dish.emoji, title: dish.title)
+                    ForEach(dish.items, id: \.self) { item in
+                        row(item, note: note(for: item, in: dish))
                     }
                 }
             }
@@ -25,8 +41,59 @@ struct GroceryListCard: View {
         .sticker(cornerRadius: DesignTokens.Radius.md, fill: DesignTokens.Color.bgSurface)
     }
 
-    private func amountText(_ item: GroceryItem) -> String {
-        AmountFormatter.format(quantity: item.quantity, unit: item.unit, scale: 1)
+    private var divider: some View { Divider().overlay(DesignTokens.Color.borderDefault) }
+
+    private func row(_ item: GroceryItem, note: String? = nil) -> some View {
+        ChecklistRow(emoji: list.emoji(for: item), name: item.name, note: note,
+                     amount: AmountFormatter.format(quantity: item.quantity, unit: item.unit, scale: 1),
+                     checked: list.isTicked(item)) { onToggle(item) }
+    }
+
+    /// "Always have" or "Also in Garlic bok choy".
+    private func note(for item: GroceryItem, in dish: ShoppingList.Dish) -> String? {
+        if list.isStaple(item) { return "Always have" }
+        let others = list.otherDishes(needing: item, besides: dish)
+        return others.isEmpty ? nil : "Also in \(others.formatted(.list(type: .and)))"
+    }
+}
+
+/// "Tick what you need to buy" with Select all or Clear.
+struct TickToBuyHeader: View {
+    let hasTicks: Bool
+    let onSelectAll: () -> Void
+    let onClear: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Tick what you need to buy")
+                .tokenFont(.headline)
+                .foregroundStyle(DesignTokens.Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: DesignTokens.Spacing.sm)
+            Button(hasTicks ? "Clear" : "Select all", action: hasTicks ? onClear : onSelectAll)
+                .tokenFont(.headline)
+                .foregroundStyle(DesignTokens.Color.accentPrimary)
+                .frame(minHeight: 44)
+        }
+    }
+}
+
+private struct DishHeader: View {
+    let emoji: String
+    let title: String
+
+    var body: some View {
+        HStack(spacing: DesignTokens.Spacing.sm) {
+            Text(emoji).accessibilityHidden(true)
+            Text(title).foregroundStyle(DesignTokens.Color.textPrimary)
+        }
+        .tokenFont(.headline)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, DesignTokens.Spacing.lg)
+        .padding(.top, DesignTokens.Spacing.md)
+        .padding(.bottom, DesignTokens.Spacing.xs)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -46,54 +113,59 @@ struct AisleHeader: View {
 }
 
 /// Tick circle, emoji sticker, name and amount. Figma: component Checklist Row.
-struct ChecklistRow<Trailing: View>: View {
+struct ChecklistRow: View {
     let emoji: String
     let name: String
+    var note: String?
     let amount: String
     let checked: Bool
     let onToggle: () -> Void
-    @ViewBuilder var trailing: Trailing
-
-    init(emoji: String, name: String, amount: String, checked: Bool, onToggle: @escaping () -> Void, @ViewBuilder trailing: () -> Trailing = { EmptyView() }) {
-        self.emoji = emoji
-        self.name = name
-        self.amount = amount
-        self.checked = checked
-        self.onToggle = onToggle
-        self.trailing = trailing()
-    }
 
     var body: some View {
-        HStack(spacing: DesignTokens.Spacing.md) {
-            Button(action: onToggle) {
-                HStack(spacing: DesignTokens.Spacing.md) {
-                    TickCircle(checked: checked)
-                    Text(emoji)
-                        .font(.system(size: 17))
-                        .frame(width: 32, height: 32)
-                        .sticker(Circle(), fill: DesignTokens.Color.bgSurfaceSecondary, outlineWidth: 1.5, shadowOffset: 0)
+        Button(action: onToggle) {
+            HStack(spacing: DesignTokens.Spacing.md) {
+                TickCircle(checked: checked)
+                IngredientSticker(emoji: emoji)
+                VStack(alignment: .leading, spacing: 0) {
                     Text(name)
                         .tokenFont(.body)
                         .foregroundStyle(DesignTokens.Color.textPrimary)
-                        .multilineTextAlignment(.leading)
-                    Spacer(minLength: DesignTokens.Spacing.sm)
-                    if !amount.isEmpty {
-                        Text(amount)
-                            .tokenFont(.subheadline)
+                    if let note {
+                        Text(note)
+                            .tokenFont(.caption)
                             .foregroundStyle(DesignTokens.Color.textSecondary)
                     }
                 }
-                .contentShape(Rectangle())
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: DesignTokens.Spacing.sm)
+                if !amount.isEmpty {
+                    Text(amount)
+                        .tokenFont(.subheadline)
+                        .foregroundStyle(DesignTokens.Color.textSecondary)
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(amount.isEmpty ? name : "\(name), \(amount)")
-            .accessibilityValue(checked ? "At home" : "To buy")
-            .accessibilityHint(checked ? "Puts it back on the shopping list" : "Marks it as already at home")
-            trailing
+            .padding(.horizontal, DesignTokens.Spacing.lg)
+            .padding(.vertical, DesignTokens.Spacing.sm)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, DesignTokens.Spacing.lg)
-        .padding(.vertical, DesignTokens.Spacing.sm)
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel([name, amount, note ?? ""].filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityValue(checked ? "To buy" : "Not buying")
+        .accessibilityHint(checked ? "Takes it off the list to send" : "Adds it to the list to send")
+        .accessibilityAction { onToggle() }
+    }
+}
+
+struct IngredientSticker: View {
+    let emoji: String
+
+    var body: some View {
+        Text(emoji)
+            .font(.system(size: 17))
+            .frame(width: 32, height: 32)
+            .sticker(Circle(), fill: DesignTokens.Color.bgSurfaceSecondary, outlineWidth: 1.5, shadowOffset: 0)
     }
 }
 
@@ -115,16 +187,18 @@ struct TickCircle: View {
     }
 }
 
-/// "4 items already at home ›". Figma: Screen/MealPlan "Already have".
-struct AlreadyHaveRow: View {
+/// "4 things you always have ›". Figma: Screen/MealPlan "Already have".
+struct AlwaysHaveRow: View {
     let count: Int
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: DesignTokens.Spacing.md) {
-                TickCircle(checked: true)
-                Text(count == 1 ? "1 item already at home" : "\(count) items already at home")
+                Image(systemName: "star.fill")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(DesignTokens.Color.statusWarning)
+                Text(title)
                     .tokenFont(.subheadline)
                     .foregroundStyle(DesignTokens.Color.textSecondary)
                 Spacer()
@@ -137,12 +211,20 @@ struct AlreadyHaveRow: View {
             .background(DesignTokens.Color.bgSurfaceSecondary, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.md, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityHint("Shows what's at home and your staples")
+        .accessibilityHint("Choose the ingredients you always keep at home")
+    }
+
+    private var title: String {
+        switch count {
+        case 0: "Choose what you always have"
+        case 1: "1 thing you always have"
+        default: "\(count) things you always have"
+        }
     }
 }
 
-/// What's at home for tonight: staples first, then this shop's ticks.
-/// Figma: Sheet/Pantry, Sheet/Pantry (empty).
+/// Star the ingredients that are always at home, so Select all leaves them out.
+/// Figma: Sheet/Pantry.
 struct PantrySheet: View {
     let session: CookSession?
     @Query private var pantry: [PantryItem]
@@ -150,43 +232,23 @@ struct PantrySheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        let list = ShoppingList(session: session, pantry: pantry, now: Date())
-        let staples = list.atHome.filter(list.isStaple)
-        let others = list.atHome.filter { !list.isStaple($0) }
+        let list = ShoppingList(session: session, pantry: pantry)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
-                    Text("Ticked items stay off the shopping list. Star what you always keep and it's ticked every time.")
+                    Text("Star what you always keep, like soy sauce. Select all leaves it out, and you can still tick it when it runs out.")
                         .tokenFont(.subheadline)
                         .foregroundStyle(DesignTokens.Color.textSecondary)
-                    if list.atHome.isEmpty {
-                        VStack(spacing: DesignTokens.Spacing.md) {
-                            Text("🧺").font(.system(size: 44)).accessibilityHidden(true)
-                            Text("Nothing ticked yet. Tick items on the shopping list that you already have.")
-                                .tokenFont(.subheadline)
-                                .foregroundStyle(DesignTokens.Color.textSecondary)
-                                .multilineTextAlignment(.center)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .padding(.top, DesignTokens.Spacing.xxl)
-                    } else {
-                        VStack(spacing: 0) {
-                            section("ALWAYS HAVE", staples, list: list)
-                            if !staples.isEmpty && !others.isEmpty { Divider().overlay(DesignTokens.Color.borderDefault) }
-                            section("THIS SHOP", others, list: list)
-                        }
-                        .padding(.vertical, DesignTokens.Spacing.xs)
-                        .sticker(cornerRadius: DesignTokens.Radius.md, fill: DesignTokens.Color.bgSurface)
-                        Text("Untick something to put it back on the shopping list.")
-                            .tokenFont(.subheadline)
-                            .foregroundStyle(DesignTokens.Color.textSecondary)
+                    VStack(spacing: 0) {
+                        ForEach(list.items, id: \.self) { item in row(item, staple: list.isStaple(item), emoji: list.emoji(for: item)) }
                     }
+                    .padding(.vertical, DesignTokens.Spacing.xs)
+                    .sticker(cornerRadius: DesignTokens.Radius.md, fill: DesignTokens.Color.bgSurface)
                 }
                 .padding(DesignTokens.Spacing.lg)
-                .animation(.default, value: list.atHome)
             }
             .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
-            .navigationTitle("At home")
+            .navigationTitle("Always have")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.fontWeight(.bold) }
@@ -195,30 +257,27 @@ struct PantrySheet: View {
         }
     }
 
-    @ViewBuilder
-    private func section(_ title: String, _ items: [GroceryItem], list: ShoppingList) -> some View {
-        if !items.isEmpty {
-            AisleHeader(title: title)
-            ForEach(items, id: \.self) { item in
-                let staple = list.isStaple(item)
-                ChecklistRow(emoji: list.emoji(for: item), name: item.name, amount: "", checked: true) {
-                    try? ShoppingList.setAtHome(item.name, false, pantry: pantry, context: context)
-                } trailing: {
-                    Button {
-                        try? ShoppingList.setAlwaysHave(item.name, !staple, pantry: pantry, context: context)
-                    } label: {
-                        Image(systemName: staple ? "star.fill" : "star")
-                            .font(.system(size: 20, weight: .semibold))
-                            .foregroundStyle(staple ? DesignTokens.Color.statusWarning : DesignTokens.Color.textTertiary)
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(staple ? "Always have \(item.name)" : "Not a staple")
-                    .accessibilityValue(staple ? "On" : "Off")
-                    .accessibilityHint(staple ? "Stops ticking it every time" : "Ticks it on every shopping list")
-                }
+    private func row(_ item: GroceryItem, staple: Bool, emoji: String) -> some View {
+        Button {
+            try? ShoppingList.setAlwaysHave(item.name, !staple, session: session, pantry: pantry, context: context)
+        } label: {
+            HStack(spacing: DesignTokens.Spacing.md) {
+                IngredientSticker(emoji: emoji)
+                Text(item.name).tokenFont(.body).foregroundStyle(DesignTokens.Color.textPrimary)
+                Spacer()
+                Image(systemName: staple ? "star.fill" : "star")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundStyle(staple ? DesignTokens.Color.statusWarning : DesignTokens.Color.textTertiary)
             }
+            .padding(.horizontal, DesignTokens.Spacing.lg)
+            .frame(minHeight: 48)
+            .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityLabel(item.name)
+        .accessibilityValue(staple ? "Always have" : "Not starred")
     }
 }
 
@@ -228,6 +287,8 @@ struct SendListBar: View {
     let items: [GroceryItem]
     let providers: [any GroceryProvider]
     let sender: GrocerySendViewModel
+    /// Opens the Cook tab once the list is sent.
+    let onNext: () -> Void
 
     var body: some View {
         VStack(spacing: DesignTokens.Spacing.sm) {
@@ -238,6 +299,8 @@ struct SendListBar: View {
                     .tokenFont(.footnote)
                     .foregroundStyle(DesignTokens.Color.statusSuccess)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                Button { onNext() } label: { Text("Next: choose when to eat").frame(maxWidth: .infinity) }
+                    .buttonStyle(StickerButtonStyle())
             case .denied(let message):
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
                     InlineError(message: message)
@@ -250,23 +313,30 @@ struct SendListBar: View {
             case nil:
                 EmptyView()
             }
-            ForEach(providers, id: \.id) { provider in
-                Button {
-                    Task { await sender.send(items, to: provider) }
-                } label: {
-                    HStack(spacing: DesignTokens.Spacing.sm) {
-                        if sender.sendingID == provider.id { ProgressView().tint(DesignTokens.Color.textOnAccent) }
-                        Text(GrocerySendViewModel.buttonTitle(for: provider))
+            if !isSent {
+                ForEach(providers, id: \.id) { provider in
+                    Button {
+                        Task { await sender.send(items, to: provider) }
+                    } label: {
+                        HStack(spacing: DesignTokens.Spacing.sm) {
+                            if sender.sendingID == provider.id { ProgressView().tint(DesignTokens.Color.textOnAccent) }
+                            Text(GrocerySendViewModel.buttonTitle(for: provider, count: items.count))
+                        }
+                        .frame(maxWidth: .infinity)
                     }
-                    .frame(maxWidth: .infinity)
+                    .buttonStyle(StickerButtonStyle())
+                    .disabled(sender.isSending || items.isEmpty)
+                    .opacity(items.isEmpty ? 0.45 : 1)
                 }
-                .buttonStyle(StickerButtonStyle())
-                .disabled(sender.isSending)
             }
         }
         .padding(.horizontal, DesignTokens.Spacing.lg)
         .padding(.top, DesignTokens.Spacing.sm)
         .padding(.bottom, DesignTokens.Spacing.sm)
         .background(DesignTokens.Color.bgPrimary)
+    }
+
+    private var isSent: Bool {
+        if case .sent = sender.outcome { true } else { false }
     }
 }

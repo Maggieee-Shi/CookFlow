@@ -4,8 +4,10 @@ import SwiftData
 import SwiftUI
 
 /// The Plan tab: tonight's dishes and their merged shopping list.
-/// Figma: Screen/MealPlan.
+/// Figma: Screen/MealPlan (tick to buy), Screen/MealPlan (by dish).
 struct PlanView: View {
+    /// Opens the Cook tab.
+    var onNext: () -> Void = {}
     @Query private var sessions: [CookSession]
     @Query(sort: \Recipe.title) private var recipes: [Recipe]
     @Query private var pantry: [PantryItem]
@@ -13,6 +15,7 @@ struct PlanView: View {
     @State private var model = PlanViewModel()
     @State private var isPicking = false
     @State private var isShowingPantry = false
+    @State private var grouping = GroceryListCard.Grouping.total
     @State private var sender = GrocerySendViewModel()
     @Environment(\.groceryProviders) private var providers
     @Environment(\.openURL) private var openURL
@@ -20,7 +23,7 @@ struct PlanView: View {
     var body: some View {
         let session = PlanViewModel.tonight(in: sessions)
         let dishes = PlanViewModel.dishes(of: session)
-        let list = ShoppingList(session: session, pantry: pantry, now: Date())
+        let list = ShoppingList(session: session, pantry: pantry)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
@@ -41,17 +44,21 @@ struct PlanView: View {
                         }
                     }
                     if let session, !dishes.isEmpty {
-                        Text("\(session.status == .cooking ? "Cooking now" : "Tonight") · \(dishes.count == 1 ? "1 dish" : "\(dishes.count) dishes")")
+                        Text("Tonight · \(dishes.count == 1 ? "1 dish" : "\(dishes.count) dishes")")
                             .tokenFont(.title3)
                             .foregroundStyle(DesignTokens.Color.textPrimary)
                         DishPills(dishes: dishes, session: session, model: model, isEditable: session.status == .planned) { openPicker(session) }
-                        if !list.toBuy.isEmpty {
-                            GroceryListCard(list: list) { item in
-                                withAnimation { try? ShoppingList.setAtHome(item.name, true, pantry: pantry, context: context) }
+                        if !list.items.isEmpty {
+                            SegmentedPill(options: [(.total, "Total"), (.byDish, "By dish")], selection: $grouping)
+                            TickToBuyHeader(hasTicks: !list.toBuy.isEmpty) {
+                                try? list.selectAll(session: session, context: context)
+                            } onClear: {
+                                try? ShoppingList.clear(session: session, context: context)
                             }
-                        }
-                        if !list.atHome.isEmpty {
-                            AlreadyHaveRow(count: list.atHome.count) { isShowingPantry = true }
+                            GroceryListCard(list: list, grouping: grouping) { item in
+                                try? ShoppingList.setToBuy(item.name, !list.isTicked(item), session: session, context: context)
+                            }
+                            AlwaysHaveRow(count: list.stapleItems.count) { isShowingPantry = true }
                         }
                     } else {
                         NothingPlanned { openPicker(session) }
@@ -63,8 +70,8 @@ struct PlanView: View {
             }
             .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) {
-                if session != nil, !dishes.isEmpty, !list.toBuy.isEmpty {
-                    SendListBar(items: list.toBuy, providers: GrocerySendViewModel.buttonProviders(providers), sender: sender)
+                if !list.items.isEmpty {
+                    SendListBar(items: list.toBuy, providers: GrocerySendViewModel.buttonProviders(providers), sender: sender, onNext: onNext)
                 }
             }
             .onChange(of: list.toBuy) { sender.clear() }

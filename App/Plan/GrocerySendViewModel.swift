@@ -29,9 +29,13 @@ final class GrocerySendViewModel {
 
     var isSending: Bool { sendingID != nil }
 
-    /// "Send to Reminders".
-    static func buttonTitle(for provider: any GroceryProvider) -> String {
-        "Send to \(provider.displayName)"
+    /// "Send 3 items to Reminders".
+    static func buttonTitle(for provider: any GroceryProvider, count: Int) -> String {
+        switch count {
+        case 0: "Send to \(provider.displayName)"
+        case 1: "Send 1 item to \(provider.displayName)"
+        default: "Send \(count) items to \(provider.displayName)"
+        }
     }
 
     /// Providers for the send buttons; Share has its own icon.

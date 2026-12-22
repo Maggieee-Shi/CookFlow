@@ -22,12 +22,13 @@ struct CookFlowApp: App {
             // Without its store the app can't do anything useful; fail loudly in every build.
             fatalError("Could not open the CookFlow store: \(error)")
         }
-        // Siri's "next step" (NextStepIntent) works on the same store.
+        // Siri's cooking commands (CookingIntents) work on the same store.
         let container = container
         AppDependencyManager.shared.add(dependency: { container })
         #if DEBUG
         if CloudSchemaSetup.isOn { CloudSchemaSetup.runAndQuit() }
         if !usesThrowawayStore { seedSampleRecipes() }
+        UITestMode.addSamplesIfAsked(to: container.mainContext)
         #endif
     }
 
@@ -35,6 +36,7 @@ struct CookFlowApp: App {
         WindowGroup {
             RootView()
                 .environment(\.recipeGenerator, UITestMode.recipeGenerator)
+                .uiTestFakes()
         }
         .modelContainer(container)
     }

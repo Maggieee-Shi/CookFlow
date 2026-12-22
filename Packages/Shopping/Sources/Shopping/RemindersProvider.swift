@@ -9,10 +9,13 @@ public enum ReminderAccess: Sendable, Equatable {
 public struct ReminderDraft: Sendable, Equatable {
     public var title: String
     public var notes: String?
+    /// When it is due; an alert goes off then. Nil for shopping items.
+    public var dueAt: Date?
 
-    public init(title: String, notes: String?) {
+    public init(title: String, notes: String?, dueAt: Date? = nil) {
         self.title = title
         self.notes = notes
+        self.dueAt = dueAt
     }
 }
 
@@ -26,6 +29,12 @@ public protocol ReminderStore: Sendable {
     func openTitles(inList name: String) async throws -> [String]
     /// Adds reminders in order, creating the list if needed.
     func add(_ reminders: [ReminderDraft], toList name: String) async throws
+    /// Adds one reminder, creating the list if needed, and returns its id.
+    func addOne(_ reminder: ReminderDraft, toList name: String) async throws -> String
+    /// Changes a reminder that is still open. False if it was deleted or ticked off.
+    func update(id: String, to reminder: ReminderDraft) async throws -> Bool
+    /// Deletes a reminder; does nothing if it is already gone.
+    func remove(id: String) async throws
 }
 
 /// Writes one reminder per item into a "CookFlow" list, ordered by aisle, with the
@@ -76,6 +85,8 @@ public actor InMemoryReminderStore: ReminderStore {
         public var title: String
         public var notes: String?
         public var isCompleted: Bool
+        public var id: String = UUID().uuidString
+        public var dueAt: Date?
     }
 
     private var status: ReminderAccess
@@ -102,6 +113,25 @@ public actor InMemoryReminderStore: ReminderStore {
 
     public func add(_ reminders: [ReminderDraft], toList name: String) {
         lists[name, default: []] += reminders.map { Saved(title: $0.title, notes: $0.notes, isCompleted: false) }
+    }
+
+    public func addOne(_ reminder: ReminderDraft, toList name: String) -> String {
+        let saved = Saved(title: reminder.title, notes: reminder.notes, isCompleted: false, dueAt: reminder.dueAt)
+        lists[name, default: []].append(saved)
+        return saved.id
+    }
+
+    public func update(id: String, to reminder: ReminderDraft) -> Bool {
+        for (name, saved) in lists {
+            guard let index = saved.firstIndex(where: { $0.id == id && !$0.isCompleted }) else { continue }
+            lists[name]?[index] = Saved(title: reminder.title, notes: reminder.notes, isCompleted: false, id: id, dueAt: reminder.dueAt)
+            return true
+        }
+        return false
+    }
+
+    public func remove(id: String) {
+        for name in lists.keys { lists[name]?.removeAll { $0.id == id } }
     }
 
     public func reminders(in name: String) -> [Saved] { lists[name] ?? [] }

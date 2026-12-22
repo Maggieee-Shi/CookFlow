@@ -35,6 +35,8 @@ struct CookingSnapshot: Equatable {
     struct Running: Equatable {
         let step: CookingStep
         let endsAt: Date
+        /// How long the step takes in all, with any change the cook made.
+        let total: TimeInterval
     }
 
     let steps: [CookingStep]
@@ -59,23 +61,25 @@ struct CookingSnapshot: Equatable {
             (session.recipes ?? []).flatMap { recipe in recipe.orderedSteps.map { ($0.id, ($0, recipe)) } },
             uniquingKeysWith: { first, _ in first }
         )
+        let progress = Dictionary(session.progress.map { ($0.stepID, $0) }, uniquingKeysWith: { _, last in last })
         let steps = session.plan.sorted { ($0.start, $0.end) < ($1.start, $1.end) }.compactMap { planned -> CookingStep? in
             guard let (step, recipe) = byID[planned.stepID] else { return nil }
+            let time = StepTime(step, adjustedBy: progress[step.id]?.adjustedMinutes ?? 0)
             return CookingStep(
                 id: step.id, text: step.text, dishTitle: recipe.title, dishEmoji: recipe.emoji,
                 equipment: step.equipment, equipmentUnit: planned.equipmentUnit,
                 plannedStart: planned.start, plannedEnd: planned.end,
-                durationMin: step.durationMin, activeMin: step.activeMin
+                durationMin: time.durationMin, activeMin: time.activeMin
             )
         }
-        let progress = Dictionary(session.progress.map { ($0.stepID, $0) }, uniquingKeysWith: { _, last in last })
         let current = steps.first { progress[$0.id]?.startedAt != nil && progress[$0.id]?.finishedAt == nil }
         self.steps = steps
         self.current = current
         currentStartedAt = current.flatMap { progress[$0.id]?.startedAt }
         running = steps.compactMap { step in
             guard let end = progress[step.id]?.finishedAt, end > now else { return nil }
-            return Running(step: step, endsAt: end)
+            let started = progress[step.id]?.startedAt ?? end.addingTimeInterval(-TimeInterval(step.durationMin * 60))
+            return Running(step: step, endsAt: end, total: max(1, end.timeIntervalSince(started)))
         }
         upNext = Array(steps.filter { progress[$0.id]?.startedAt == nil }.prefix(2))
         self.progress = steps.map { progress[$0.id]?.startedAt != nil }
@@ -158,11 +162,15 @@ final class CookingViewModel {
     /// Finishes the current step and starts the next. A step with hands-off time left
     /// keeps running in the background until its time is up. When nothing is left,
     /// the session is finished.
-    func next(_ session: CookSession, context: ModelContext, now: Date = Date()) {
+    ///
+    /// `endingTimer` stops the current step for good instead of leaving its hands-off
+    /// time running.
+    func next(_ session: CookSession, context: ModelContext, endingTimer: Bool = false, now: Date = Date()) {
+        undo = nil
         let snapshot = CookingSnapshot(session: session, now: now)
         if let current = snapshot.current, let started = snapshot.currentStartedAt {
             let plannedEnd = started.addingTimeInterval(TimeInterval(current.durationMin * 60) + pausedSeconds)
-            session.markFinished(current.id, at: current.isHandsOff ? max(now, plannedEnd) : now)
+            session.markFinished(current.id, at: current.isHandsOff && !endingTimer ? max(now, plannedEnd) : now)
         }
         pausedAt = nil
         pausedSeconds = 0
@@ -176,6 +184,85 @@ final class CookingViewModel {
             replanner.replan(session, kitchen: kitchen, now: now)
         }
         finishIfDone(session, now: now)
+        try? context.save()
+        syncOutside(session, now: now)
+    }
+
+    // MARK: Changing timers
+
+    /// A timer just ended by hand, and what it takes to bring it back.
+    struct Undo: Equatable {
+        let label: String
+        fileprivate let progress: [StepProgress]
+        fileprivate let plan: [PlannedStep]
+        fileprivate let pause: CookingPause
+    }
+
+    /// Offered after "End now" until the next change.
+    private(set) var undo: Undo?
+
+    /// Adds minutes to the step in front of the cook or one running by itself, and
+    /// re-plans the rest. Time can't be taken off past zero.
+    func adjust(_ stepID: UUID, byMinutes minutes: Int, in session: CookSession, context: ModelContext, now: Date = Date()) {
+        let snapshot = CookingSnapshot(session: session, now: now)
+        var minutes = minutes
+        if let running = snapshot.running.first(where: { $0.step.id == stepID }) {
+            guard running.endsAt.addingTimeInterval(TimeInterval(minutes * 60)) > now else { return }
+            session.markFinished(stepID, at: running.endsAt.addingTimeInterval(TimeInterval(minutes * 60)))
+        } else if let current = snapshot.current, current.id == stepID {
+            minutes = max(minutes, 1 - current.durationMin)
+            if minutes < 0, let left = remaining(snapshot, now: now), left + TimeInterval(minutes * 60) <= 0 { return }
+        } else {
+            return
+        }
+        undo = nil
+        session.adjust(stepID, byMinutes: minutes)
+        replanAfterTimerChange(session, context: context, now: now)
+    }
+
+    /// Whether `minutes` can come off this step without going past zero.
+    func canAdjust(_ stepID: UUID, byMinutes minutes: Int, snapshot: CookingSnapshot, now: Date) -> Bool {
+        if minutes > 0 { return true }
+        let left = snapshot.running.first { $0.step.id == stepID }.map { $0.endsAt.timeIntervalSince(now) }
+            ?? (snapshot.current?.id == stepID ? remaining(snapshot, now: now) : nil)
+        return (left ?? 0) + TimeInterval(minutes * 60) > 0
+    }
+
+    /// Ends a timer now. Ending the current step's moves on to the next step.
+    func endNow(_ stepID: UUID, in session: CookSession, context: ModelContext, now: Date = Date()) {
+        let snapshot = CookingSnapshot(session: session, now: now)
+        let pause = CookingPause(pausedAt: pausedAt, pausedSeconds: pausedSeconds)
+        let before = { (step: CookingStep) in
+            Undo(label: step.equipmentLabel ?? step.dishTitle, progress: session.progress, plan: session.plan, pause: pause)
+        }
+        if let running = snapshot.running.first(where: { $0.step.id == stepID }) {
+            undo = before(running.step)
+            session.markFinished(stepID, at: now)
+            finishIfDone(session, now: now)
+            replanAfterTimerChange(session, context: context, now: now)
+        } else if let current = snapshot.current, current.id == stepID {
+            let saved = before(current)
+            next(session, context: context, endingTimer: true, now: now)
+            undo = saved
+        }
+    }
+
+    func undoEnd(in session: CookSession, context: ModelContext, now: Date = Date()) {
+        guard let undo else { return }
+        self.undo = nil
+        session.progress = undo.progress
+        session.plan = undo.plan
+        session.status = .cooking
+        pausedAt = undo.pause.pausedAt
+        pausedSeconds = undo.pause.pausedSeconds
+        savePause(session)
+        replanAfterTimerChange(session, context: context, now: now)
+    }
+
+    func dismissUndo() { undo = nil }
+
+    private func replanAfterTimerChange(_ session: CookSession, context: ModelContext, now: Date) {
+        replanner.replan(session, kitchen: CookingReplanner.kitchen(in: context), aimingFor: originalServeAt(session, context: context), now: now)
         try? context.save()
         syncOutside(session, now: now)
     }

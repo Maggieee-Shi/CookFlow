@@ -479,7 +479,9 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "CookFlow uses the camera to photograph a dish or a menu so it can draft the recipe on your iPhone.";
-				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "CookFlow adds your shopping list to a CookFlow list in Reminders.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "In hands-free mode CookFlow listens for commands like \"I'm done\". Sound stays on your iPhone and is never saved.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "CookFlow adds your shopping list and a reminder to start cooking to a CookFlow list in Reminders.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "In hands-free mode CookFlow turns commands like \"I'm done\" into actions, on your iPhone.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
@@ -514,7 +516,9 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "CookFlow uses the camera to photograph a dish or a menu so it can draft the recipe on your iPhone.";
-				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "CookFlow adds your shopping list to a CookFlow list in Reminders.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "In hands-free mode CookFlow listens for commands like \"I'm done\". Sound stays on your iPhone and is never saved.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "CookFlow adds your shopping list and a reminder to start cooking to a CookFlow list in Reminders.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "In hands-free mode CookFlow turns commands like \"I'm done\" into actions, on your iPhone.";
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;

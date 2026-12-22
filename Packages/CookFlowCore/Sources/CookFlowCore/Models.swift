@@ -204,6 +204,10 @@ public final class CookSession {
     public var progress: [StepProgress] = []
     public var statusRaw: String = CookSessionStatus.planned.rawValue
     public var createdAt: Date = Date()
+    /// Name keys (`UnitNormalizer.nameKey`) of the ingredients the cook ticked to buy.
+    public var itemsToBuy: [String] = []
+    /// The "start cooking" reminder in Apple Reminders, if one was asked for.
+    public var startReminderID: String?
     /// One line on how it turned out, for the diary.
     public var note: String = ""
     @Relationship(deleteRule: .cascade, inverse: \CookPhoto.session)
@@ -235,6 +239,11 @@ public final class CookSession {
 
     public func markFinished(_ stepID: UUID, at date: Date) {
         update(stepID) { $0.finishedAt = date }
+    }
+
+    /// Adds minutes to (or takes them off) a step's own time.
+    public func adjust(_ stepID: UUID, byMinutes minutes: Int) {
+        update(stepID) { $0.adjustedMinutes = ($0.adjustedMinutes ?? 0) + minutes }
     }
 
     /// Step id → finish time, for the scheduler's `replan`.

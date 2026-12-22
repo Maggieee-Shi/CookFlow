@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 
 /// The Cook tab before cooking: when to serve, and every dish's steps on one
-/// timeline. Figma: Screen/Timeline. (Named to avoid clashing with SwiftUI's TimelineView.)
+/// timeline. Figma: Screen/Timeline (eat at), Screen/Timeline (ASAP). (Named to avoid clashing with SwiftUI's TimelineView.)
 struct TonightTimelineView: View {
     @Query private var sessions: [CookSession]
     @Query(sort: \Recipe.title) private var recipes: [Recipe]
@@ -12,7 +12,6 @@ struct TonightTimelineView: View {
     @State private var model = PlanViewModel()
     @State private var isPicking = false
     @State private var isEditingKitchen = false
-    @State private var isPickingTime = false
     @State private var now = Date()
     @State private var cookingSession: CookSession?
 
@@ -53,9 +52,6 @@ struct TonightTimelineView: View {
             }
             .sheet(isPresented: $isEditingKitchen) { KitchenSheet() }
             .fullScreenCover(item: $cookingSession) { CookingModeView(session: $0) }
-            .sheet(isPresented: $isPickingTime) {
-                if let session { ServeTimeSheet(session: session, model: model) }
-            }
             .task {
                 // Keep "start now" and late warnings current.
                 while !Task.isCancelled {
@@ -68,75 +64,48 @@ struct TonightTimelineView: View {
 
     @ViewBuilder
     private func content(session: CookSession, dishes: [Recipe]) -> some View {
-        ServeCard(serveAt: session.targetServeAt) { isPickingTime = true }
+        let isCooking = session.status == .cooking
         let result = Result { () throws(TimelineProblem) -> TimelinePreview in
             try TimelinePlanner.preview(recipes: dishes, kitchen: KitchenSetup.kitchen(from: equipment), serveAt: session.targetServeAt, now: now)
         }
         switch result {
         case .success(let preview):
-            VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
-                Text("Start at \(preview.startAt.formatted(date: .omitted, time: .shortened)) · \(preview.handsOnMinutes) min hands-on")
-                    .tokenFont(.footnote)
-                    .foregroundStyle(DesignTokens.Color.textSecondary)
-                if preview.isLaterThanAsked {
-                    Text("Ready at \(preview.serveAt.formatted(date: .omitted, time: .shortened)), \(preview.minutesLate) min later than you asked.")
-                        .tokenFont(.footnote)
-                        .foregroundStyle(DesignTokens.Color.accentPrimary)
-                }
+            if !isCooking {
+                WhenToEatCard(session: session, preview: preview, now: now, model: model)
             }
+            Text(summary(preview))
+                .tokenFont(.footnote)
+                .foregroundStyle(DesignTokens.Color.textSecondary)
             TimelineChart(preview: preview)
             Button {
                 // Until a step is done, the cook can still pick up the fresh timeline shown here.
-                if session.status != .cooking || !session.progress.contains(where: { $0.finishedAt != nil }) {
+                if !isCooking || !session.progress.contains(where: { $0.finishedAt != nil }) {
                     session.progress = []
                     try? model.startCooking(preview, session: session, context: context)
                 }
                 cookingSession = session
             } label: {
-                Text(session.status == .cooking ? "Back to cooking" : "Start cooking at \(preview.startAt.formatted(date: .omitted, time: .shortened))")
+                Text(isCooking ? "Back to cooking" : preview.startsLater(than: now) ? "Start cooking early" : "Start cooking now")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(StickerButtonStyle())
             .padding(.top, DesignTokens.Spacing.sm)
+            .onAppear { model.refreshServeTime(of: session, context: context) }
         case .failure(let problem):
             InlineError(message: problem.message)
         }
     }
 
+    /// "Start at 5:47 PM to eat at 7:00 PM · 46 min hands-on".
+    private func summary(_ preview: TimelinePreview) -> String {
+        let hands = "\(preview.handsOnMinutes) min hands-on"
+        guard preview.startsLater(than: now) else { return "Start now · \(hands)" }
+        return "Start at \(preview.startAt.formatted(date: .omitted, time: .shortened)) to eat at \(preview.serveAt.formatted(date: .omitted, time: .shortened)) · \(hands)"
+    }
+
     private func openPicker(_ session: CookSession?) {
         model.beginPicking(from: session)
         isPicking = true
-    }
-}
-
-/// "Serve at 7:00 PM" or "Start now". Figma: Serve time.
-private struct ServeCard: View {
-    let serveAt: Date?
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: DesignTokens.Spacing.md) {
-                Image(systemName: "bell")
-                    .font(.system(size: 22, weight: .semibold))
-                    .foregroundStyle(DesignTokens.Color.accentPrimary)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(serveAt == nil ? "Start" : "Serve at")
-                        .tokenFont(.footnote)
-                        .foregroundStyle(DesignTokens.Color.textSecondary)
-                    Text(serveAt.map { $0.formatted(date: .omitted, time: .shortened) } ?? "Now")
-                        .tokenFont(.title2)
-                        .foregroundStyle(DesignTokens.Color.textPrimary)
-                }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(DesignTokens.Color.textTertiary)
-            }
-            .padding(DesignTokens.Spacing.lg)
-            .sticker(cornerRadius: DesignTokens.Radius.lg, fill: DesignTokens.Color.bgSurface)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(serveAt.map { "Serve at \($0.formatted(date: .omitted, time: .shortened))" } ?? "Start now")
-        .accessibilityHint("Change when to serve")
     }
 }
 
@@ -237,48 +206,6 @@ struct TimelineChart: View {
     private func laneDescription(_ lane: TimelinePreview.Lane) -> String {
         let steps = lane.bars.map { "\($0.label) at \($0.start.formatted(date: .omitted, time: .shortened))" }
         return "\(lane.title): " + steps.joined(separator: ", ")
-    }
-}
-
-/// Serve at a time, or start now.
-private struct ServeTimeSheet: View {
-    let session: CookSession
-    let model: PlanViewModel
-    @Environment(\.modelContext) private var context
-    @Environment(\.dismiss) private var dismiss
-    @State private var startNow: Bool
-    @State private var time: Date
-
-    init(session: CookSession, model: PlanViewModel) {
-        self.session = session
-        self.model = model
-        _startNow = State(initialValue: session.targetServeAt == nil)
-        _time = State(initialValue: session.targetServeAt ?? Calendar.current.date(bySettingHour: 19, minute: 0, second: 0, of: Date()) ?? Date())
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Toggle("Start now", isOn: $startNow)
-                if !startNow {
-                    DatePicker("Serve at", selection: $time, displayedComponents: .hourAndMinute)
-                        .datePickerStyle(.wheel)
-                }
-            }
-            .navigationTitle("When to eat")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") {
-                        model.setServeTime(startNow ? nil : PlanViewModel.serveDate(hourMinuteFrom: time, now: Date()), for: session, context: context)
-                        dismiss()
-                    }
-                    .fontWeight(.bold)
-                }
-            }
-            .tint(DesignTokens.Color.accentPrimary)
-        }
-        .presentationDetents([.medium])
     }
 }
 

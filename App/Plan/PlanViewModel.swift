@@ -69,10 +69,30 @@ final class PlanViewModel {
 
     // MARK: Serve time
 
-    /// Today at the picked hour and minute; nil means "start now".
+    /// The next time the clock shows the picked hour and minute: today, or tomorrow
+    /// if that has already gone by.
     static func serveDate(hourMinuteFrom picked: Date, now: Date, calendar: Calendar = .current) -> Date {
         let parts = calendar.dateComponents([.hour, .minute], from: picked)
-        return calendar.date(bySettingHour: parts.hour ?? 19, minute: parts.minute ?? 0, second: 0, of: now) ?? picked
+        guard let today = calendar.date(bySettingHour: parts.hour ?? 19, minute: parts.minute ?? 0, second: 0, of: now) else { return picked }
+        return today > now ? today : calendar.date(byAdding: .day, value: 1, to: today) ?? today
+    }
+
+    /// First suggestion for "Eat at": 7 PM today, or the next quarter hour the dishes
+    /// can make if 7 is too soon.
+    static func suggestedServeTime(earliest: Date, calendar: Calendar = .current) -> Date {
+        if let seven = calendar.date(bySettingHour: 19, minute: 0, second: 0, of: earliest), seven >= earliest { return seven }
+        return nextQuarterHour(earliest)
+    }
+
+    static func nextQuarterHour(_ date: Date) -> Date {
+        Date(timeIntervalSinceReferenceDate: (date.timeIntervalSinceReferenceDate / 900).rounded(.up) * 900)
+    }
+
+    /// An unused plan from an earlier day keeps its clock time but moves to the next one.
+    func refreshServeTime(of session: CookSession, context: ModelContext, now: Date = Date()) {
+        guard session.status == .planned, let target = session.targetServeAt,
+              now.timeIntervalSince(target) > Tonight.cookingGrace else { return }
+        setServeTime(Self.serveDate(hourMinuteFrom: target, now: now), for: session, context: context)
     }
 
     func setServeTime(_ date: Date?, for session: CookSession, context: ModelContext) {

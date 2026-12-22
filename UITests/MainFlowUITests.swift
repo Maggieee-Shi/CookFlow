@@ -47,7 +47,7 @@ final class MainFlowUITests: XCTestCase {
 
         // Cook: start now and land on the first step.
         tap(app.tabBars.buttons["Cook"])
-        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Start cooking at")).firstMatch)
+        tap(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Start cooking")).firstMatch)
         allowNotificationsIfAsked()
         let firstStep = element(in: app, containing: "Step 1 of 2, Garlic greens. Wash the greens and slice the garlic")
         XCTAssertTrue(firstStep.waitForExistence(timeout: 10), "Cooking mode didn't open on the first step")

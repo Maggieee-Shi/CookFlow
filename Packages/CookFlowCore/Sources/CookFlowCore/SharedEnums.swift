@@ -36,8 +36,11 @@ public struct StepProgress: Sendable, Hashable, Codable {
     public var stepID: UUID
     public var startedAt: Date?
     public var finishedAt: Date?
+    /// Minutes the cook added to (or took off) the step's own time while it ran.
+    public var adjustedMinutes: Int?
 
-    public init(stepID: UUID, startedAt: Date?, finishedAt: Date?) {
+    public init(stepID: UUID, startedAt: Date?, finishedAt: Date?, adjustedMinutes: Int? = nil) {
+        self.adjustedMinutes = adjustedMinutes
         self.stepID = stepID
         self.startedAt = startedAt
         self.finishedAt = finishedAt

@@ -107,7 +107,7 @@ struct CookingReplanTests {
         let originalServe = try #require(snapshot(start).serveAt)
         let first = try #require(snapshot(start).current)
         let done = start.addingTimeInterval(TimeInterval(first.durationMin * 60) + 30 * 60)
-        _ = await NextStepIntent.advance(context: context, alerts: nil, now: done)
+        _ = await CookingCommandRunner.run(.done, context: context, alerts: nil, now: done)
         #expect(try #require(snapshot(done).serveAt) > originalServe)
     }
 

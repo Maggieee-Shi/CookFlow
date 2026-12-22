@@ -31,7 +31,7 @@ Home cooks who make more than one dish per meal lose time to ordering: rice is d
 | Equipment limits (burners, oven, rice cooker) | No | Yes |
 | Pantry check before buying | Sometimes | Yes, remembered over time |
 | One tap to a merged, pantry-filtered grocery list | Rarely | Apple Reminders list by aisle; store carts later |
-| Hands-free cooking | Rarely | Live Activity timers, voice "next step" |
+| Hands-free cooking | Rarely | Steps read aloud, "I'm done" by voice in the app or through Siri, Live Activity timers |
 
 ## Goals and non-goals (v1)
 
@@ -73,16 +73,16 @@ Four flows make up the app: capture, library and share, shop, cook. Each runs on
 
 1. Pick one or more recipes for a meal and set servings.
 2. The app merges ingredients across recipes (2 cloves + 3 cloves garlic = 5 cloves).
-3. A pantry checklist pre-ticks staples the user marked as "always have"; the user unticks what's missing.
-4. Tap Send to Reminders: one CookFlow list, grouped by aisle, synced to the user's Apple devices. Or tap Share to send it as text.
+3. Tick what to buy, in total by aisle or dish by dish, or Select all. Starred "always have" staples are listed apart and left out of Select all.
+4. Tap Send to Reminders: the ticked items go to one CookFlow list, grouped by aisle, synced to the user's Apple devices. Or tap Share to send them as text.
 
 **4. Cook**
 
-1. Choose the dishes, a target serve time or "start now", and kitchen equipment (burners, oven, rice cooker).
+1. Choose the dishes, ASAP or a time to eat, and kitchen equipment (burners, oven, rice cooker). For a time to eat, CookFlow works back to the start time and can add a reminder to start cooking to Apple Reminders.
 2. The scheduler builds one timeline across all dishes.
 3. Cooking mode shows one step at a time, with the next two steps queued and the dish each belongs to.
 4. Hands-off steps start timers, shown as a Live Activity on the lock screen and Dynamic Island.
-5. "Hey Siri, next step" or a tap moves forward; the timeline re-plans if a step runs late.
+5. A tap, "I'm done" in hands-free mode, or "Hey Siri, I'm done in CookFlow" moves forward; "what's next" only reads the next step. Any timer can be made longer or shorter, or ended. The timeline re-plans after each change.
 6. After the last step, "Dinner's served!" invites a photo (Skip is always one tap). The user picks which dishes the photo becomes the cover for and can add a one-line note.
 
 **5. Diary**

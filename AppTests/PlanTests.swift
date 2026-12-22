@@ -172,6 +172,25 @@ struct PlanViewModelTests {
         #expect(PlanViewModel.dishes(of: tonight).isEmpty)
     }
 
+    @Test("a time already gone by today means tomorrow")
+    func serveTomorrow() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try #require(TimeZone(identifier: "America/Los_Angeles"))
+        let now = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 20)))
+        let seven = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: 19)))
+        let serve = PlanViewModel.serveDate(hourMinuteFrom: seven, now: now, calendar: calendar)
+        #expect(calendar.dateComponents([.day, .hour, .minute], from: serve) == DateComponents(day: 23, hour: 19, minute: 0))
+    }
+
+    @Test("Eat at suggests 7 PM, or the next quarter hour when 7 is too soon")
+    func suggestion() throws {
+        let calendar = Calendar.current
+        let day = try #require(calendar.date(from: DateComponents(year: 2026, month: 12, day: 22)))
+        let at = { (h: Int, m: Int) in calendar.date(bySettingHour: h, minute: m, second: 0, of: day) }
+        #expect(try PlanViewModel.suggestedServeTime(earliest: #require(at(17, 10))) == at(19, 0))
+        #expect(try PlanViewModel.suggestedServeTime(earliest: #require(at(19, 13))) == at(19, 15))
+    }
+
     @Test("a picked serve time is today at that hour and minute")
     func serveDate() {
         var calendar = Calendar(identifier: .gregorian)

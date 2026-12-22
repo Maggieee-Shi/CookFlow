@@ -11,9 +11,13 @@ struct CookingReplanner {
 
     /// Re-runs the scheduler with finished and started steps fixed, and saves the new
     /// plan into `session.plan`. Keeps the old plan if the recipes can't be planned.
-    func replan(_ session: CookSession, kitchen: Kitchen, now: Date) {
-        let steps = (session.recipes ?? []).flatMap { $0.schedulerSteps() }
-        guard !steps.isEmpty, let old = Self.plan(from: session.plan) else { return }
+    /// `aimingFor`: a serve time to go back to if it works again, after time was taken
+    /// off a step. Without it the plan never moves earlier than it already is.
+    func replan(_ session: CookSession, kitchen: Kitchen, aimingFor target: Date? = nil, now: Date) {
+        let adjusted = session.adjustedMinutes
+        let steps = (session.recipes ?? []).flatMap { $0.schedulerSteps(adjusted: adjusted) }
+        guard !steps.isEmpty, var old = Self.plan(from: session.plan) else { return }
+        if let target { old = Plan(steps: old.steps, startAt: old.startAt, serveAt: min(target, old.serveAt)) }
         guard let new = try? scheduler.replan(
             old, steps: steps, kitchen: kitchen,
             finished: session.finished, inProgress: session.inProgress, now: now

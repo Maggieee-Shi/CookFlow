@@ -127,6 +127,30 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
   - Acceptance: Diary tab lists finished sessions newest first, grouped by month, with photo, dishes and note; recipe detail shows "Cooked N times" with photos; empty state when nothing is cooked yet.
   - Done Dec 1: the Diary tab lists finished meals newest first, grouped by month (the year shows for months outside this year), with the meal count, each meal's latest photo (or its dishes' emoji on the dish color when there is none), date, dishes and note. Dated by when the last step finished. Empty state frame drawn in the style of Timeline (empty), since none existed: "No meals yet" with Plan dinner, which opens the Plan tab. Recipe detail's "See all" next to "Cooked N times" opens the diary filtered to that dish. No entry detail screen: the spec and Figma have none. Checked in the simulator: the list, the empty state and See all. Not checked: dark mode by eye.
 
+## Improvements, round 1 (Dec 22)
+
+Plan and reasons: `docs/IMPROVEMENTS.md`. New saved fields (`CookSession.itemsToBuy`, `CookSession.startReminderID`, `StepProgress.adjustedMinutes`) and the larger `ReminderStore` protocol were approved by Maggie on Dec 22.
+
+- [x] **7.1 Shopping list: tick what to buy** — Figma: [Total](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=66-832) · [By dish](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=66-980)
+  - Acceptance: nothing ticked at first; Select all / Clear; Total and By dish share ticks; only ticked items are sent; staples left out of Select all.
+  - Done Dec 22. `PantryFilter` in Shopping is no longer used by the app; left in place. Not drawn in Figma: the "always have" sheet with stars and the sent state.
+
+- [x] **7.2 When to eat** — Figma: [Eat at](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=66-1125) · [ASAP](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=66-1247)
+  - Acceptance: ASAP shows when dinner is ready; Eat at shows when to start; a time already past means tomorrow; too soon offers the earliest time.
+  - Done Dec 22.
+
+- [x] **7.3 Reminder to start cooking**
+  - Acceptance: one reminder in the CookFlow list, due at the start time; it moves with the plan and is removed when no longer needed; a notification if Reminders is off.
+  - Done Dec 22. A reminder the cook deletes in Reminders is not brought back. Tested with an in-memory list; not yet checked in the real Reminders app.
+
+- [x] **7.4 Change or end any timer** — Figma: [Sheet/AdjustTimer](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=66-1361)
+  - Acceptance: −5, −1, +1, +5 and End now on the current step and every background timer; the plan follows; Undo after ending.
+  - Done Dec 22. Not drawn in Figma: the Undo banner and the "Change time" link.
+
+- [ ] **7.5 Hands-free mode** — Figma: [CookingMode (hands-free)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=66-1428)
+  - Acceptance: steps read aloud; "I'm done", "what's next", "repeat", "how long left", "add five minutes", "pause", "resume", "stop listening" work in the app without wake words and the first five through Siri with the app's name; "what's next" never moves on; works in a real kitchen.
+  - Code done Dec 22: one `CookingCommand` for Siri and the listener; on-device `DictationTranscriber`; sound is dropped while CookFlow speaks; a command counts once its words stop changing. Siri's "next step" now only reads. `PlanToCookUITests` walks through 7.1–7.5 with a fake voice and microphone. Left: try it on an iPhone (real microphone, speaker and Siri, with kitchen noise).
+
 ## M6 — TestFlight and App Store (Jan 3 – 10)
 
 - [ ] **6.1 TestFlight build** (Jan 3)

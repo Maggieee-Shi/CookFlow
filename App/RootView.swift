@@ -18,7 +18,7 @@ struct RootView: View {
                 LibraryView()
             }
             Tab("Plan", systemImage: "basket", value: .plan) {
-                PlanView()
+                PlanView { selection = .cook }
             }
             Tab("Cook", systemImage: "frying.pan", value: .cook) {
                 TonightTimelineView()
@@ -29,6 +29,7 @@ struct RootView: View {
         }
         .tint(DesignTokens.Color.accentHighlight)
         .accessibilityIdentifier("root")
+        .modifier(StartReminderSync())
         .fullScreenCover(item: $resumed) { CookingModeView(session: $0) }
         .task {
             // Opened mid-cook (say, after the app was killed): back to the same step.

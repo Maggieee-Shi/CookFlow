@@ -41,6 +41,35 @@ public actor EventKitReminderStore: ReminderStore {
         try store.commit()
     }
 
+    public func addOne(_ draft: ReminderDraft, toList name: String) throws -> String {
+        let reminder = EKReminder(eventStore: store)
+        reminder.calendar = try existingList(named: name) ?? makeList(named: name)
+        Self.fill(reminder, from: draft)
+        try store.save(reminder, commit: true)
+        return reminder.calendarItemIdentifier
+    }
+
+    public func update(id: String, to draft: ReminderDraft) throws -> Bool {
+        guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder, !reminder.isCompleted else { return false }
+        Self.fill(reminder, from: draft)
+        try store.save(reminder, commit: true)
+        return true
+    }
+
+    public func remove(id: String) throws {
+        guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else { return }
+        try store.remove(reminder, commit: true)
+    }
+
+    private static func fill(_ reminder: EKReminder, from draft: ReminderDraft) {
+        reminder.title = draft.title
+        reminder.notes = draft.notes
+        reminder.dueDateComponents = draft.dueAt.map {
+            Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: $0)
+        }
+        reminder.alarms = draft.dueAt.map { [EKAlarm(absoluteDate: $0)] }
+    }
+
     private func existingList(named name: String) -> EKCalendar? {
         store.calendars(for: .reminder).first { $0.title == name && $0.allowsContentModifications }
     }

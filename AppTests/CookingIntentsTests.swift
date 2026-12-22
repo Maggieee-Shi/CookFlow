@@ -5,8 +5,8 @@ import Testing
 @testable import CookFlow
 
 @MainActor
-@Suite("Next step intent")
-struct NextStepIntentTests {
+@Suite("Siri cooking commands")
+struct CookingIntentsTests {
     let container: ModelContainer
     let context: ModelContext
     let session: CookSession
@@ -26,7 +26,7 @@ struct NextStepIntentTests {
 
     @Test("with nothing cooking, it says so and changes nothing")
     func nothingCooking() async {
-        let reply = await NextStepIntent.advance(context: context, alerts: nil, now: start)
+        let reply = await CookingCommandRunner.run(.done, context: context, alerts: nil, now: start)
         #expect(reply.contains("Nothing is cooking"))
         #expect(session.progress.isEmpty)
         #expect(session.status == .planned)
@@ -40,20 +40,20 @@ struct NextStepIntentTests {
         let second = try #require(before.upNext.first)
 
         let now = start.addingTimeInterval(120)
-        let reply = await NextStepIntent.advance(context: context, alerts: nil, now: now)
+        let reply = await CookingCommandRunner.run(.done, context: context, alerts: nil, now: now)
 
         let after = CookingSnapshot(session: session, now: now)
         #expect(after.current?.id == second.id)
         #expect(after.current?.plannedStart == now)
         #expect(session.progress.first { $0.stepID == first.id }?.finishedAt != nil)
-        #expect(reply == "Next, \(second.dishTitle): \(second.text)")
+        #expect(reply.hasPrefix("Next, \(second.dishTitle): \(second.text)"))
     }
 
     @Test("updates the Live Activity")
     func updatesActivity() async {
         CookingViewModel().begin(session, context: context, now: start)
         let alerts = RecordingCookingAlerts()
-        _ = await NextStepIntent.advance(context: context, alerts: alerts, now: start.addingTimeInterval(60))
+        _ = await CookingCommandRunner.run(.done, context: context, alerts: alerts, now: start.addingTimeInterval(60))
         #expect(await alerts.shown.count == 1)
     }
 
@@ -67,7 +67,7 @@ struct NextStepIntentTests {
         // all within the evening, so the meal still counts as tonight's.
         for _ in 0..<(session.plan.count + 6) where session.status != .finished {
             now = now.addingTimeInterval(600)
-            reply = await NextStepIntent.advance(context: context, alerts: alerts, now: now)
+            reply = await CookingCommandRunner.run(.done, context: context, alerts: alerts, now: now)
         }
         #expect(session.status == .finished)
         #expect(reply.contains("Dinner is served"))
@@ -86,7 +86,35 @@ struct NextStepIntentTests {
         }
         let snapshot = CookingSnapshot(session: session, now: now)
         try #require(snapshot.current == nil && !snapshot.running.isEmpty)
-        let reply = NextStepIntent.reply(for: snapshot, status: session.status)
+        let reply = CookingCommandRunner.describeNow(snapshot, status: session.status)
         #expect(reply.hasPrefix("Every step is going."))
+    }
+
+    @Test("asking what's next reads the next step and does not move on")
+    func whatsNext() async throws {
+        CookingViewModel().begin(session, context: context, now: start)
+        let before = CookingSnapshot(session: session, now: start)
+        let next = try #require(before.upNext.first)
+        let reply = await CookingCommandRunner.run(.whatsNext, context: context, alerts: nil, now: start)
+        #expect(reply == "After this, \(next.dishTitle): \(next.text)")
+        #expect(CookingSnapshot(session: session, now: start).current == before.current)
+    }
+
+    @Test("adding minutes, time left, repeat, pause and resume work by voice")
+    func others() throws {
+        let model = CookingViewModel()
+        model.pauseStore = CookingPauseStore(defaults: UserDefaults(suiteName: UUID().uuidString) ?? .standard)
+        model.begin(session, context: context, now: start)
+        let current = try #require(CookingSnapshot(session: session, now: start).current)
+        let run = { CookingCommandRunner.run($0, session: session, model: model, context: context, now: start) }
+        #expect(run(.repeatStep).contains(current.text))
+        #expect(run(.addMinutes(5)) == "Added 5 minutes to \(current.dishTitle).")
+        #expect(run(.timeLeft).contains("\(current.durationMin + 5) minutes left on this step"))
+        _ = run(.pause)
+        #expect(model.isPaused)
+        _ = run(.pause)
+        #expect(model.isPaused)
+        _ = run(.resume)
+        #expect(!model.isPaused)
     }
 }

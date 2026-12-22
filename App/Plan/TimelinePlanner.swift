@@ -39,6 +39,9 @@ struct TimelinePreview: Equatable {
         return max(Int((serveAt.timeIntervalSince(requestedServeAt) / 60).rounded()), 0)
     }
 
+    /// There is time before the first step (false for ASAP, or when it starts this minute).
+    func startsLater(than now: Date) -> Bool { startAt.timeIntervalSince(now) >= 60 }
+
     /// Axis from the quarter hour before the start to the quarter hour after serving.
     var axis: (start: Date, end: Date, ticks: [Date]) {
         let span = serveAt.timeIntervalSince(startAt) / 60

@@ -68,7 +68,7 @@ struct CookingOutside: Equatable, Sendable {
             // Every step has started; the cook is waiting on something in the background.
             state = .init(
                 step: waiting.step.text, dishTitle: waiting.step.dishTitle, dishEmoji: waiting.step.dishEmoji,
-                equipment: waiting.step.equipmentLabel, timerStart: waiting.endsAt.addingTimeInterval(-TimeInterval(waiting.step.durationMin * 60)),
+                equipment: waiting.step.equipmentLabel, timerStart: waiting.endsAt.addingTimeInterval(-waiting.total),
                 timerEnd: waiting.endsAt, pausedRemaining: nil, next: next,
                 running: running.dropFirst().first.map { .init(dishTitle: $0.step.dishTitle, dishEmoji: $0.step.dishEmoji, endsAt: $0.endsAt) }
             )

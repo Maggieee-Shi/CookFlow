@@ -21,7 +21,7 @@ struct GrocerySendViewModelTests {
         ]
         let buttons = GrocerySendViewModel.buttonProviders(providers)
         #expect(buttons.map(\.id) == ["reminders", "amazon"])
-        #expect(buttons.map(GrocerySendViewModel.buttonTitle) == ["Send to Reminders", "Send to Amazon"])
+        #expect(buttons.map { GrocerySendViewModel.buttonTitle(for: $0, count: 0) } == ["Send to Reminders", "Send to Amazon"])
     }
 
     @Test("sending to Reminders confirms how many items went where")

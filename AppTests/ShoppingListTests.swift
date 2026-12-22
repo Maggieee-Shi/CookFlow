@@ -25,66 +25,88 @@ struct ShoppingListTests {
 
     private func pantry() throws -> [PantryItem] { try context.fetch(FetchDescriptor<PantryItem>()) }
 
+    private func list() throws -> ShoppingList { ShoppingList(session: session, pantry: try pantry()) }
+
     @Test("the list merges tonight's dishes, scaled to their servings")
     func merged() throws {
         let dishes = PlanViewModel.dishes(of: session)
-        let list = ShoppingList(session: session, pantry: [], now: now)
-        let lineCount = dishes.flatMap(\.orderedIngredients).count
-        #expect(!list.toBuy.isEmpty)
-        #expect(list.toBuy.count <= lineCount)
-        #expect(list.atHome.isEmpty)
+        let before = try list().items
+        #expect(!before.isEmpty)
+        #expect(before.count <= dishes.flatMap(\.orderedIngredients).count)
         let recipe = try #require(dishes.first)
-        let single = ShoppingList(session: session, pantry: [], now: now).toBuy
         session.setServings(recipe.servings * 2, for: recipe)
-        let doubled = ShoppingList(session: session, pantry: [], now: now).toBuy
         let total = { (items: [GroceryItem]) in items.map { UnitNormalizer.measure(quantity: $0.quantity, unit: $0.unit, ingredient: $0.name).amount }.reduce(0, +) }
-        #expect(total(doubled) > total(single))
+        #expect(total(try list().items) > total(before))
     }
 
-    @Test("ticking an item moves it to 'at home' and the choice is saved")
+    @Test("nothing is ticked at first, so nothing is sent")
+    func startsUnticked() throws {
+        #expect(try list().toBuy.isEmpty)
+    }
+
+    @Test("a ticked item is one to buy; unticking takes it off again")
     func tick() throws {
-        let item = try #require(ShoppingList(session: session, pantry: [], now: now).toBuy.first)
-        try ShoppingList.setAtHome(item.name, true, pantry: try pantry(), context: context, now: now)
-        let saved = try pantry()
-        #expect(saved.count == 1)
-        let list = ShoppingList(session: session, pantry: saved, now: now)
-        #expect(list.atHome.map(\.name) == [item.name])
-        #expect(!list.toBuy.contains(item))
+        let item = try #require(try list().items.first)
+        try ShoppingList.setToBuy(item.name, true, session: session, context: context)
+        try ShoppingList.setToBuy(item.name.uppercased(), true, session: session, context: context)
+        #expect(session.itemsToBuy.count == 1)
+        #expect(try list().toBuy == [item])
+        try ShoppingList.setToBuy(item.name, false, session: session, context: context)
+        #expect(try list().toBuy.isEmpty)
     }
 
-    @Test("starring keeps an item ticked on future shops; unticking a staple puts it back on the list")
-    func staple() throws {
-        let item = try #require(ShoppingList(session: session, pantry: [], now: now).toBuy.first)
-        try ShoppingList.setAlwaysHave(item.name, true, pantry: try pantry(), context: context, now: now)
-        let later = now.addingTimeInterval(30 * 86_400)
-        #expect(ShoppingList(session: session, pantry: try pantry(), now: later).atHome.map(\.name) == [item.name])
-        #expect(ShoppingList(session: session, pantry: try pantry(), now: later).staples.contains(UnitNormalizer.nameKey(item.name)))
-
-        try ShoppingList.setAtHome(item.name, false, pantry: try pantry(), context: context, now: later)
-        let afterUntick = try pantry()
-        #expect(afterUntick.first?.alwaysHave == true)
-        #expect(ShoppingList(session: session, pantry: afterUntick, now: later).toBuy.contains { $0.name == item.name })
+    @Test("select all ticks everything but staples; clear unticks everything")
+    func selectAll() throws {
+        let staple = try #require(try list().items.first)
+        try ShoppingList.setAlwaysHave(staple.name, true, session: session, pantry: try pantry(), context: context)
+        try list().selectAll(session: session, context: context)
+        let all = try list()
+        #expect(all.toBuy == all.items.filter { $0.name != staple.name })
+        #expect(all.stapleItems == [staple])
+        try ShoppingList.clear(session: session, context: context)
+        #expect(try list().toBuy.isEmpty)
     }
 
-    @Test("ticks are matched to the same pantry row, not duplicated")
-    func noDuplicates() throws {
-        let item = try #require(ShoppingList(session: session, pantry: [], now: now).toBuy.first)
-        try ShoppingList.setAtHome(item.name, true, pantry: try pantry(), context: context, now: now)
-        try ShoppingList.setAtHome(item.name.uppercased(), false, pantry: try pantry(), context: context, now: now)
-        try ShoppingList.setAlwaysHave(item.name, true, pantry: try pantry(), context: context, now: now)
+    @Test("a staple that ran out can be ticked, and select all keeps that tick")
+    func stapleRanOut() throws {
+        let staple = try #require(try list().items.first)
+        try ShoppingList.setAlwaysHave(staple.name, true, session: session, pantry: try pantry(), context: context)
+        try ShoppingList.setToBuy(staple.name, true, session: session, context: context)
+        try list().selectAll(session: session, context: context)
+        #expect(try list().toBuy.count == list().items.count)
+    }
+
+    @Test("starring unticks the item, and starring twice keeps one pantry row")
+    func star() throws {
+        let item = try #require(try list().items.first)
+        try ShoppingList.setToBuy(item.name, true, session: session, context: context)
+        try ShoppingList.setAlwaysHave(item.name, true, session: session, pantry: try pantry(), context: context)
+        #expect(try list().toBuy.isEmpty)
+        try ShoppingList.setAlwaysHave(item.name.uppercased(), false, session: session, pantry: try pantry(), context: context)
         #expect(try pantry().count == 1)
+        #expect(try list().stapleItems.isEmpty)
     }
 
-    @Test("rows show the ingredient's emoji")
-    func emoji() throws {
-        let list = ShoppingList(session: session, pantry: [], now: now)
-        let item = try #require(list.toBuy.first)
-        #expect(list.emoji(for: item) != "")
+    @Test("each dish lists its own amounts; shared ingredients share their tick and name the other dish")
+    func byDish() throws {
+        let one = Recipe(title: "Dish one", servings: 2), two = Recipe(title: "Dish two", servings: 2)
+        for (recipe, cloves) in [(one, 2.0), (two, 3.0)] {
+            context.insert(recipe)
+            recipe.ingredients = [Ingredient(order: 0, name: "Garlic", quantity: cloves, unit: "cloves", category: .produce)]
+        }
+        session.recipes = [one, two]
+        try ShoppingList.setToBuy("garlic", true, session: session, context: context)
+        let list = try list()
+        #expect(list.dishes.map(\.title) == ["Dish one", "Dish two"])
+        #expect(list.dishes.map { $0.items.first?.quantity } == [2, 3])
+        #expect(list.dishes.allSatisfy { $0.items.allSatisfy(list.isTicked) })
+        #expect(list.toBuy.map(\.quantity) == [5])
+        #expect(list.otherDishes(needing: list.items[0], besides: list.dishes[0]) == ["Dish two"])
     }
 
     @Test("with nothing planned the list is empty")
     func nothingPlanned() {
-        let list = ShoppingList(session: nil, pantry: [], now: now)
-        #expect(list.toBuy.isEmpty && list.atHome.isEmpty)
+        let list = ShoppingList(session: nil, pantry: [])
+        #expect(list.items.isEmpty && list.dishes.isEmpty && list.toBuy.isEmpty)
     }
 }

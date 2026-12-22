@@ -13,6 +13,11 @@ struct CookingModeView: View {
     @Environment(\.cookingAlerts) private var cookingAlerts
     /// Minutes late at the last step; set once dinner is served, which shows CookDoneView.
     @State private var servedMinutesLate: Int?
+    @State private var adjusting: AdjustedTimer?
+    @State private var handsFree = HandsFreeModel.forApp()
+    @Environment(\.scenePhase) private var scenePhase
+
+    private struct AdjustedTimer: Identifiable { let id: UUID }
 
     var body: some View {
         if let servedMinutesLate {
@@ -30,18 +35,35 @@ struct CookingModeView: View {
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
                     topBar(snapshot)
                     ProgressSegments(progress: snapshot.progress)
+                    if let undo = model.undo {
+                        UndoBanner(label: undo.label) { model.undoEnd(in: session, context: context) }
+                            .task(id: undo) {
+                                try? await Task.sleep(for: .seconds(8))
+                                if !Task.isCancelled { model.dismissUndo() }
+                            }
+                    }
                     if let current = snapshot.current {
                         CurrentStepCard(step: current, number: (snapshot.steps.firstIndex(of: current) ?? 0) + 1, total: snapshot.steps.count)
+                        HandsFreeCard(model: handsFree)
                         if let remaining = model.remaining(snapshot, now: now) {
-                            TimerRing(remaining: remaining, total: TimeInterval(current.durationMin * 60))
-                                .frame(maxWidth: .infinity)
+                            VStack(spacing: DesignTokens.Spacing.xs) {
+                                TimerRing(remaining: remaining, total: TimeInterval(current.durationMin * 60))
+                                Button("Change time") { adjusting = AdjustedTimer(id: current.id) }
+                                    .tokenFont(.headline)
+                                    .foregroundStyle(DesignTokens.Color.accentPrimary)
+                                    .frame(minHeight: 44)
+                            }
+                            .frame(maxWidth: .infinity)
                         }
                         controls
                     } else if !snapshot.running.isEmpty {
                         WaitingCard(running: snapshot.running)
+                        HandsFreeCard(model: handsFree)
                     }
                     ForEach(snapshot.running, id: \.step.id) { running in
-                        RunningCard(running: running, now: now)
+                        Button { adjusting = AdjustedTimer(id: running.step.id) } label: { RunningCard(running: running, now: now) }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Change or end this timer")
                     }
                     if !snapshot.upNext.isEmpty { UpNextList(steps: snapshot.upNext) }
                 }
@@ -61,7 +83,13 @@ struct CookingModeView: View {
                     }
                 }
             }
-            .onChange(of: snapshot.running.map(\.step.id)) { _, _ in
+            .onChange(of: snapshot.running.map(\.step.id)) { old, new in
+                // Said only for timers that ran out, not ones the cook just ended.
+                for id in old where !new.contains(id) && model.undo == nil {
+                    if let step = snapshot.steps.first(where: { $0.id == id }) {
+                        handsFree.say("\(step.equipmentLabel ?? step.dishTitle) timer is done. \(step.dishTitle).")
+                    }
+                }
                 // A hands-off step finished in the background: refresh the Live Activity.
                 model.syncOutside(session, now: now)
             }
@@ -69,11 +97,19 @@ struct CookingModeView: View {
                 model.clearPause(session)
                 model.syncOutside(session, now: now)
                 if let step = snapshot.current {
-                    AccessibilityNotification.Announcement("Next: \(step.dishTitle). \(step.text)").post()
+                    if handsFree.isOn {
+                        handsFree.say("Next, \(CookingCommandRunner.describe(step))")
+                    } else {
+                        AccessibilityNotification.Announcement("Next: \(step.dishTitle). \(step.text)").post()
+                    }
                 }
+            }
+            .onChange(of: (model.remaining(snapshot, now: now) ?? 1) <= 0) { _, isUp in
+                if isUp { handsFree.say("Time's up on this step. Say, I'm done, when you're ready.") }
             }
         }
         .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
+        .sheet(item: $adjusting) { AdjustTimerSheet(stepID: $0.id, session: session, model: model) }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             model.alerts = cookingAlerts
@@ -81,8 +117,32 @@ struct CookingModeView: View {
             model.begin(session, context: context)
             model.refresh(session, context: context)
             model.syncOutside(session)
+            handsFree.onCommand = { command in
+                let reply = CookingCommandRunner.run(command, session: session, model: model, context: context)
+                // A new step is read out when it appears on screen.
+                let hasNewStep = command == .done && CookingSnapshot(session: session, now: Date()).current != nil
+                return hasNewStep ? nil : reply
+            }
+            if handsFree.wasOn { startHandsFree() }
         }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { handsFree.suspend() }
+            if phase == .active, handsFree.wasOn { startHandsFree() }
+        }
+        .onChange(of: handsFree.state) { old, new in
+            // Only once the microphone is ready: switching it on would cut speech off.
+            if old == .starting, new != .off, let current = CookingSnapshot(session: session, now: Date()).current {
+                handsFree.say(CookingCommandRunner.describe(current))
+            }
+        }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            handsFree.suspend()
+        }
+    }
+
+    private func startHandsFree() {
+        Task { await handsFree.turnOn() }
     }
 
     private func topBar(_ snapshot: CookingSnapshot) -> some View {
@@ -212,7 +272,7 @@ private struct RunningCard: View {
     var body: some View {
         let step = running.step
         let left = max(0, running.endsAt.timeIntervalSince(now))
-        let total = max(1, TimeInterval(step.durationMin * 60))
+        let total = running.total
         let title = [step.equipmentLabel, step.dishTitle].compactMap { $0 }.joined(separator: " · ")
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.sm) {
             HStack(spacing: DesignTokens.Spacing.sm) {
@@ -221,6 +281,9 @@ private struct RunningCard: View {
                 Spacer()
                 Text(left >= 60 ? "\(Int((left / 60).rounded(.up))) min left" : "under a minute")
                     .foregroundStyle(DesignTokens.Color.statusWarning)
+                Image(systemName: "slider.horizontal.3")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(DesignTokens.Color.textSecondary)
             }
             .tokenFont(.subheadline)
             ProgressView(value: 1 - min(1, left / total))
