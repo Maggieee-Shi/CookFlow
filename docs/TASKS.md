@@ -130,7 +130,8 @@ Figma frame links: paste each link into the `Figma:` line before starting a UI t
 ## M6 — TestFlight and App Store (Jan 3 – 10)
 
 - [ ] **6.1 TestFlight build** (Jan 3)
-  - Acceptance: fastlane uploads a build; external group created; Beta App Review submitted.
+  - Acceptance: `scripts/testflight.sh` (xcodebuild archive and upload, no fastlane; decided Dec 1) uploads a build; external group created; Beta App Review submitted.
+  - In progress Dec 22: signed archive and local App Store export work. Release had never compiled because previews used debug-only sample data; previews are now `#if DEBUG` and CI compiles Release. App icon drawn by `scripts/generate_app_icon.py` (light, dark, tinted). Left: app record, upload, deploy the CloudKit schema to production (TestFlight builds use the production container), external group, Beta App Review.
 
 - [x] **6.2 UI test for main flow**
   - Acceptance: XCUITest capture (text) → save → plan → first cooking step passes in CI.

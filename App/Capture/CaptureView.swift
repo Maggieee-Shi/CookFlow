@@ -234,6 +234,7 @@ struct CaptureView: View {
     }
 }
 
+#if DEBUG
 #Preview("Available") {
     CaptureView(generator: MockRecipeGenerator(delay: .seconds(2)))
         .modelContainer(PreviewStore.sample())
@@ -243,3 +244,4 @@ struct CaptureView: View {
     CaptureView(generator: MockRecipeGenerator(isAvailable: false, supportsPhotos: false))
         .modelContainer(PreviewStore.sample())
 }
+#endif

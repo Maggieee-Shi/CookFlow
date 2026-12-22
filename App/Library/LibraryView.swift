@@ -176,6 +176,7 @@ private struct TonightCard: View {
     }
 }
 
+#if DEBUG
 #Preview("Library") {
     LibraryView()
         .modelContainer(PreviewStore.sample())
@@ -191,3 +192,4 @@ private struct TonightCard: View {
         .modelContainer(PreviewStore.sample())
         .preferredColorScheme(.dark)
 }
+#endif

@@ -287,8 +287,10 @@ private struct UpNextList: View {
     }
 }
 
+#if DEBUG
 #Preview("Cooking") {
     let container = PreviewStore.sample()
     let session = PreviewStore.cookingSession(in: container)
     return CookingModeView(session: session).modelContainer(container)
 }
+#endif

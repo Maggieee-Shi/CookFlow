@@ -195,9 +195,11 @@ private struct CoverChip: View {
     }
 }
 
+#if DEBUG
 #Preview("Dinner's served") {
     let container = PreviewStore.sample()
     let session = (try? container.mainContext.fetch(FetchDescriptor<CookSession>()).first) ?? CookSession(targetServeAt: nil)
     return CookDoneView(session: session, minutesLate: 0) {}
         .modelContainer(container)
 }
+#endif

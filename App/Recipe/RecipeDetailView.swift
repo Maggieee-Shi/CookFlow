@@ -227,6 +227,7 @@ struct StepCard: View {
     }
 }
 
+#if DEBUG
 #Preview {
     let container = PreviewStore.sample()
     let recipe = (try? container.mainContext.fetch(FetchDescriptor<Recipe>()))?.first { $0.title.contains("pork") }
@@ -235,6 +236,7 @@ struct StepCard: View {
     }
     .modelContainer(container)
 }
+#endif
 
 /// "Cooked 3 times" and the photos from each cook. Figma: Screen/RecipeDetail (cooked).
 private struct CookedRow: View {

@@ -131,6 +131,7 @@ private struct DiaryEmpty: View {
     }
 }
 
+#if DEBUG
 #Preview("Diary") {
     DiaryView()
         .modelContainer(PreviewStore.sample())
@@ -140,3 +141,4 @@ private struct DiaryEmpty: View {
     DiaryView(onPlan: {})
         .modelContainer(for: CookFlowStore.models, inMemory: true)
 }
+#endif

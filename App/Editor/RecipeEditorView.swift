@@ -336,6 +336,7 @@ private struct AIBanner: View {
     }
 }
 
+#if DEBUG
 #Preview("Edit") {
     let container = PreviewStore.sample()
     let recipe = (try? container.mainContext.fetch(FetchDescriptor<Recipe>()))?.first { $0.title.contains("pork") }
@@ -347,3 +348,4 @@ private struct AIBanner: View {
     RecipeEditorView(draft: .blank())
         .modelContainer(PreviewStore.empty())
 }
+#endif
