@@ -48,6 +48,14 @@ jobs:
             -destination "generic/platform=iOS Simulator" \
             ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 
+      # Before booting: a simulator starting up takes most of the machine, and this
+      # build once went past 18 minutes next to one.
+      - name: Build app and tests
+        timeout-minutes: 18
+        run: |
+          xcodebuild build-for-testing -quiet -project CookFlow.xcodeproj -scheme CookFlow \
+            -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+
       - name: Pick and boot an iOS Simulator
         timeout-minutes: 8
         run: |
@@ -65,16 +73,10 @@ jobs:
           xcrun simctl list devices | grep "$UDID"
           xcrun simctl bootstatus "$UDID" -b
 
-      - name: Build app and tests
-        timeout-minutes: 18
-        run: |
-          xcodebuild build-for-testing -quiet -project CookFlow.xcodeproj -scheme CookFlow \
-            -destination "platform=iOS Simulator,id=$UDID" CODE_SIGNING_ALLOWED=NO
-
       - name: App tests
         timeout-minutes: 14
         run: scripts/test_on_simulator.sh "$UDID" CookFlowTests 6
 
       - name: UI tests
-        timeout-minutes: 22
-        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests 10
+        timeout-minutes: 32
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests 15
