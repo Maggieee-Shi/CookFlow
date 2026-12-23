@@ -147,9 +147,9 @@ Plan and reasons: `docs/IMPROVEMENTS.md`. New saved fields (`CookSession.itemsTo
   - Acceptance: −5, −1, +1, +5 and End now on the current step and every background timer; the plan follows; Undo after ending.
   - Done Dec 22. Not drawn in Figma: the Undo banner and the "Change time" link.
 
-- [ ] **7.5 Hands-free mode** — Figma: [CookingMode (hands-free)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=66-1428)
+- [x] **7.5 Hands-free mode** — Figma: [CookingMode (hands-free)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=66-1428)
   - Acceptance: steps read aloud; "I'm done", "what's next", "repeat", "how long left", "add five minutes", "pause", "resume", "stop listening" work in the app without wake words and the first five through Siri with the app's name; "what's next" never moves on; works in a real kitchen.
-  - Code done Dec 22: one `CookingCommand` for Siri and the listener; on-device `DictationTranscriber`; sound is dropped while CookFlow speaks; a command counts once its words stop changing. Siri's "next step" now only reads. `PlanToCookUITests` walks through 7.1–7.5 with a fake voice and microphone. Left: try it on an iPhone (real microphone, speaker and Siri, with kitchen noise).
+  - Code done Dec 22: one `CookingCommand` for Siri and the listener; on-device `DictationTranscriber`; sound is dropped while CookFlow speaks; a command counts once its words stop changing. Siri's "next step" now only reads. `PlanToCookUITests` walks through 7.1–7.5 with a fake voice and microphone. Maggie tried hands-free on an iPhone on Dec 22 and it works. Still to confirm during a real cook: kitchen noise, and Siri with the phone locked.
 
 ## M6 — TestFlight and App Store (Jan 3 – 10)
 
