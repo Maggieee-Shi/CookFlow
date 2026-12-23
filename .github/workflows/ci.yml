@@ -76,20 +76,21 @@ jobs:
             -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 
       - name: Pick and boot an iOS Simulator
+        id: simulator
         timeout-minutes: 20
         run: scripts/boot_simulator.sh
 
       - name: "UI test: Main flow"
-        if: ${{ !cancelled() && env.UDID != '' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
         timeout-minutes: 24
         run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/MainFlowUITests 10
 
       - name: "UI test: Plan to cook"
-        if: ${{ !cancelled() && env.UDID != '' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
         timeout-minutes: 24
         run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/PlanToCookUITests 10
 
       - name: "UI test: Another language"
-        if: ${{ !cancelled() && env.UDID != '' }}
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
         timeout-minutes: 24
         run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/LanguageUITests 10
