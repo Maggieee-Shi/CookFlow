@@ -149,7 +149,23 @@ Plan and reasons: `docs/IMPROVEMENTS.md`. New saved fields (`CookSession.itemsTo
 
 - [x] **7.5 Hands-free mode** — Figma: [CookingMode (hands-free)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=66-1428)
   - Acceptance: steps read aloud; "I'm done", "what's next", "repeat", "how long left", "add five minutes", "pause", "resume", "stop listening" work in the app without wake words and the first five through Siri with the app's name; "what's next" never moves on; works in a real kitchen.
-  - Code done Dec 22: one `CookingCommand` for Siri and the listener; on-device `DictationTranscriber`; sound is dropped while CookFlow speaks; a command counts once its words stop changing. Siri's "next step" now only reads. `PlanToCookUITests` walks through 7.1–7.5 with a fake voice and microphone. Maggie tried hands-free on an iPhone on Dec 22 and it works. Still to confirm during a real cook: kitchen noise, and Siri with the phone locked.
+  - Code done Dec 22: one `CookingCommand` for Siri and the listener; on-device `DictationTranscriber`; sound is dropped while CookFlow speaks; a command counts once its words stop changing. Siri's "next step" now only reads. `PlanToCookUITests` walks through 7.1–7.5 with a fake voice and microphone. Maggie tried hands-free on an iPhone on Dec 22: listening in the app works, "Hey Siri" does not (see 8.1). Still to confirm during a real cook: kitchen noise.
+
+## Improvements, round 2 (from Dec 22)
+
+Plan and findings: `docs/IMPROVEMENTS.md`, Round 2.
+
+- [ ] **8.1 Siri reaches CookFlow**
+  - Acceptance: on an iPhone, "Hey Siri, finish this step in CookFlow" finishes the step, and "Hey Siri, read the next step in CookFlow" reads the next one, also with the phone locked.
+  - Changed Dec 22: phrases are plain commands (not "Tell CookFlow …", which Siri takes as a text message), the app's name is set in every language, "Cook Flow" is a second name, phrases are in `App/AppShortcuts.xcstrings` in 11 languages, and the voice sheet links to the shortcuts. Not confirmed: in the simulator Siri still didn't run a command, and the simulator lacks parts of Siri, so this needs an iPhone. `SiriUITests` asks the simulator's Siri (`TEST_RUNNER_SIRI="phrase|phrase"`); a run is logged under the Siri category.
+
+- [x] **8.2 A warmer voice** — Figma: [Sheet/Voice](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=67-1104) · [CookingMode (hands-free)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=66-1428)
+  - Acceptance: friendlier replies; the most natural installed voice is used unless the cook picks another; the pick is remembered for each language.
+  - Code done Dec 22. How it sounds has to be judged on an iPhone, where better voices can be downloaded.
+
+- [x] **8.3 Languages**
+  - Acceptance: screens, permission questions, Live Activity, voice commands and spoken replies in English, Chinese (Simplified and Traditional), Japanese, Korean, Vietnamese, Spanish, French, German, Italian and Portuguese; every text has every language.
+  - Code done Dec 22: texts, also those from packages, are in `App/Localizable.xcstrings`; commands in `VoiceVocabulary`. `LanguageTests` checks that nothing is missing and that the app understands the commands its screens suggest; `LanguageUITests` cooks in German, and in others with `TEST_RUNNER_LANGUAGES="ja,ko"`. Left: native speakers read the translations before the App Store release, and try listening in their language. Known limit: grocery aisles, merging of units and the reader used without Apple Intelligence only know English words.
 
 ## M6 — TestFlight and App Store (Jan 3 – 10)
 

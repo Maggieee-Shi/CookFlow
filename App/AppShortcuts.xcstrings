@@ -1,0 +1,575 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Add five minutes in ${applicationName}" : {
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Fünf Minuten mehr in ${applicationName}",
+              "${applicationName} fünf Minuten mehr"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Add five minutes in ${applicationName}",
+              "${applicationName} add five minutes"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Añade cinco minutos en ${applicationName}",
+              "Agrega cinco minutos en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ajoute cinq minutes dans ${applicationName}",
+              "${applicationName} ajoute cinq minutes"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Aggiungi cinque minuti in ${applicationName}",
+              "${applicationName} aggiungi cinque minuti"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}で5分追加",
+              "${applicationName}に5分追加して"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}에서 5분 추가해 줘",
+              "${applicationName} 5분 추가"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Adicione cinco minutos no ${applicationName}",
+              "${applicationName} mais cinco minutos"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Thêm năm phút trong ${applicationName}",
+              "${applicationName} thêm năm phút"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}加五分钟",
+              "${applicationName}加五分钟"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "在${applicationName}加五分鐘",
+              "${applicationName}加五分鐘"
+            ]
+          }
+        }
+      }
+    },
+    "Check the timers in ${applicationName}" : {
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Prüfe die Timer in ${applicationName}",
+              "Wie lange noch in ${applicationName}",
+              "Wie viel Zeit bleibt in ${applicationName}"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Check the timers in ${applicationName}",
+              "How long left in ${applicationName}",
+              "How much time is left in ${applicationName}"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Revisa los temporizadores en ${applicationName}",
+              "Cuánto falta en ${applicationName}",
+              "Cuánto tiempo queda en ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Vérifie les minuteurs dans ${applicationName}",
+              "Combien de temps reste-t-il dans ${applicationName}",
+              "Temps restant dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Controlla i timer in ${applicationName}",
+              "Quanto manca in ${applicationName}",
+              "Quanto tempo manca in ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}のタイマーを確認",
+              "${applicationName}の残り時間",
+              "${applicationName}であとどれくらい"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName} 타이머 확인",
+              "${applicationName} 남은 시간",
+              "${applicationName} 얼마나 남았어"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Confira os timers no ${applicationName}",
+              "Quanto falta no ${applicationName}",
+              "Quanto tempo falta no ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Kiểm tra hẹn giờ trong ${applicationName}",
+              "Còn bao lâu trong ${applicationName}",
+              "${applicationName} còn bao lâu"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "查看${applicationName}计时器",
+              "${applicationName}还有多久",
+              "${applicationName}还剩多少时间"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "查看${applicationName}計時器",
+              "${applicationName}還有多久",
+              "${applicationName}還剩多少時間"
+            ]
+          }
+        }
+      }
+    },
+    "Finish this step in ${applicationName}" : {
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Beende diesen Schritt in ${applicationName}",
+              "Ich bin fertig in ${applicationName}",
+              "${applicationName} ich bin fertig",
+              "Schritt fertig in ${applicationName}",
+              "${applicationName} fertig"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Finish this step in ${applicationName}",
+              "I'm done in ${applicationName}",
+              "${applicationName} I'm done",
+              "Done with this step in ${applicationName}",
+              "${applicationName} done"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Termina este paso en ${applicationName}",
+              "Ya terminé en ${applicationName}",
+              "${applicationName} ya terminé",
+              "Terminar este paso en ${applicationName}",
+              "${applicationName} listo"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Termine cette étape dans ${applicationName}",
+              "J'ai fini dans ${applicationName}",
+              "${applicationName} j'ai fini",
+              "Étape terminée dans ${applicationName}"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Finisci questo passo in ${applicationName}",
+              "Ho finito in ${applicationName}",
+              "${applicationName} ho finito",
+              "Passo finito in ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}でこのステップを完了",
+              "${applicationName}でできた",
+              "${applicationName}で終わりました"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}에서 이 단계 완료",
+              "${applicationName} 다 했어",
+              "${applicationName} 완료"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Conclua esta etapa no ${applicationName}",
+              "Terminei no ${applicationName}",
+              "${applicationName} terminei",
+              "Etapa concluída no ${applicationName}",
+              "${applicationName} pronto"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Hoàn thành bước này trong ${applicationName}",
+              "Tôi xong rồi trong ${applicationName}",
+              "${applicationName} xong rồi",
+              "Xong bước này trong ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}完成这一步",
+              "${applicationName}做好了",
+              "${applicationName}我做好了"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}完成這一步",
+              "${applicationName}做好了",
+              "${applicationName}我做好了"
+            ]
+          }
+        }
+      }
+    },
+    "Read the next step in ${applicationName}" : {
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Lies den nächsten Schritt in ${applicationName}",
+              "Was kommt als Nächstes in ${applicationName}",
+              "Nächster Schritt in ${applicationName}",
+              "${applicationName} nächster Schritt"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Read the next step in ${applicationName}",
+              "What's next in ${applicationName}",
+              "What's the next step in ${applicationName}",
+              "Next step in ${applicationName}",
+              "${applicationName} what's next"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Lee el siguiente paso en ${applicationName}",
+              "Qué sigue en ${applicationName}",
+              "Siguiente paso en ${applicationName}",
+              "${applicationName} qué sigue"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Lis l'étape suivante dans ${applicationName}",
+              "Étape suivante dans ${applicationName}",
+              "Prochaine étape dans ${applicationName}",
+              "${applicationName} étape suivante"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Leggi il prossimo passo in ${applicationName}",
+              "Cosa viene dopo in ${applicationName}",
+              "Prossimo passo in ${applicationName}",
+              "${applicationName} prossimo passo"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}で次のステップを読んで",
+              "${applicationName}の次のステップ",
+              "${applicationName}で次のステップを教えて"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}에서 다음 단계 읽어 줘",
+              "${applicationName} 다음 단계",
+              "${applicationName}에서 다음 단계 알려 줘"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Leia a próxima etapa no ${applicationName}",
+              "Próximo passo no ${applicationName}",
+              "Qual é o próximo passo no ${applicationName}",
+              "${applicationName} próximo passo"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Đọc bước tiếp theo trong ${applicationName}",
+              "Bước tiếp theo trong ${applicationName}",
+              "${applicationName} tiếp theo là gì"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}读下一步",
+              "${applicationName}下一步",
+              "${applicationName}下一步是什么"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}唸下一步",
+              "${applicationName}下一步",
+              "${applicationName}下一步是什麼"
+            ]
+          }
+        }
+      }
+    },
+    "Repeat this step in ${applicationName}" : {
+      "localizations" : {
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Wiederhole den Schritt in ${applicationName}",
+              "${applicationName} wiederholen"
+            ]
+          }
+        },
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Repeat this step in ${applicationName}",
+              "${applicationName} repeat"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Repite este paso en ${applicationName}",
+              "${applicationName} repite"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Répète cette étape dans ${applicationName}",
+              "${applicationName} répète"
+            ]
+          }
+        },
+        "it" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Ripeti questo passo in ${applicationName}",
+              "${applicationName} ripeti"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}でこのステップを繰り返して",
+              "${applicationName}でもう一度言って",
+              "${applicationName}で繰り返して"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}에서 이 단계 반복해 줘",
+              "${applicationName} 다시 말해 줘"
+            ]
+          }
+        },
+        "pt" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Repita esta etapa no ${applicationName}",
+              "${applicationName} repita"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Nhắc lại bước này trong ${applicationName}",
+              "${applicationName} nhắc lại"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}重复这一步",
+              "${applicationName}再说一遍",
+              "${applicationName}重复这一步"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}重複這一步",
+              "${applicationName}再說一遍",
+              "${applicationName}重複這一步"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

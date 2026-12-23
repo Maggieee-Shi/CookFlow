@@ -2,7 +2,7 @@ import AVFoundation
 import Speech
 import Synchronization
 
-/// Reads steps with the system voice.
+/// Reads steps with the best voice on the phone, or the one the cook picked.
 @MainActor
 final class SystemSpeaker: NSObject, StepSpeaking, AVSpeechSynthesizerDelegate {
     // Made on first use: SwiftUI may create this object more often than it is needed.
@@ -12,15 +12,25 @@ final class SystemSpeaker: NSObject, StepSpeaking, AVSpeechSynthesizerDelegate {
         return synthesizer
     }()
     private var waiting: CheckedContinuation<Void, Never>?
+    private var sentencesLeft = 0
 
     func speak(_ text: String) async {
-        let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "en-US")
-        utterance.postUtteranceDelay = 0.2
+        let sentences = VoiceLanguage.sentences(in: text, app: .current)
+        guard !sentences.isEmpty else { return }
         await withCheckedContinuation { continuation in
             finish()
             waiting = continuation
-            synthesizer.speak(utterance)
+            sentencesLeft = sentences.count
+            for sentence in sentences {
+                let utterance = AVSpeechUtterance(string: sentence.text)
+                utterance.voice = KitchenVoice.voice(for: sentence.language)
+                // A touch slower and brighter than the default, with room to breathe
+                // between the dish, the step and the time.
+                utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.96
+                utterance.pitchMultiplier = 1.06
+                utterance.postUtteranceDelay = 0.25
+                synthesizer.speak(utterance)
+            }
         }
     }
 
@@ -30,12 +40,16 @@ final class SystemSpeaker: NSObject, StepSpeaking, AVSpeechSynthesizerDelegate {
     }
 
     private func finish() {
+        sentencesLeft = 0
         waiting?.resume()
         waiting = nil
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.finish() }
+        Task { @MainActor in
+            self.sentencesLeft -= 1
+            if self.sentencesLeft <= 0 { self.finish() }
+        }
     }
 }
 
@@ -60,7 +74,7 @@ final class DeviceVoiceListener: VoiceListening {
 
     func start() async throws(VoiceProblem) -> AsyncStream<HeardPhrase> {
         guard await AVAudioApplication.requestRecordPermission() else { throw .microphoneOff }
-        guard let locale = await DictationTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en-US")) else { throw .unsupported }
+        guard let locale = await DictationTranscriber.supportedLocale(equivalentTo: Locale(identifier: VoiceLanguage.current.localeCode())) else { throw .unsupported }
         let transcriber = DictationTranscriber(
             locale: locale,
             contentHints: [.shortForm, .farField],
@@ -78,7 +92,7 @@ final class DeviceVoiceListener: VoiceListening {
 
             let analyzer = SpeechAnalyzer(modules: [transcriber])
             let hints = AnalysisContext()
-            hints.contextualStrings = [.general: CookingCommand.examples]
+            hints.contextualStrings = [.general: VoiceVocabulary.of(.current).examples]
             try await analyzer.setContext(hints)
             let converter = try await AnalyzerInputConverter.converter(compatibleWith: [transcriber])
             let (inputs, input) = AsyncStream.makeStream(of: AnalyzerInput.self)

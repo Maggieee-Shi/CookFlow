@@ -40,10 +40,10 @@ struct CaptureView: View {
                         .foregroundStyle(DesignTokens.Color.textPrimary)
                         .accessibilityAddTraits(.isHeader)
                     LazyVGrid(columns: columns, spacing: DesignTokens.Spacing.md) {
-                        tile(.dishPhoto, "Dish photo", "camera")
-                        tile(.menuPhoto, "Menu photo", "doc.text.viewfinder")
-                        tile(.pasteText, "Paste text or link", "link")
-                        tile(.typeIt, "Type it", "pencil")
+                        tile(.dishPhoto, String(localized: "Dish photo"), "camera")
+                        tile(.menuPhoto, String(localized: "Menu photo"), "doc.text.viewfinder")
+                        tile(.pasteText, String(localized: "Paste text or link"), "link")
+                        tile(.typeIt, String(localized: "Type it"), "pencil")
                     }
                     sourceContent
                     privacyLine

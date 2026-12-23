@@ -79,7 +79,7 @@ public actor EventKitReminderStore: ReminderStore {
         list.title = name
         guard let source = store.defaultCalendarForNewReminders()?.source
                 ?? store.sources.first(where: { $0.sourceType == .calDAV || $0.sourceType == .local }) else {
-            throw GroceryError.failed("no Reminders account on this iPhone.")
+            throw GroceryError.failed(String(localized: "no Reminders account on this iPhone."))
         }
         list.source = source
         try store.saveCalendar(list, commit: true)

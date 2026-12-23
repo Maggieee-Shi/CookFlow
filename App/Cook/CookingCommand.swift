@@ -18,62 +18,18 @@ enum CookingCommand: Equatable, Sendable {
 
     /// The command in something that was heard, or nil. The whole sentence has to be a
     /// command, so kitchen talk such as "are you done with that" does nothing.
-    static func parse(_ heard: String) -> CookingCommand? {
-        // Several sentences can arrive together; the last one counts.
-        let sentences = heard.split(whereSeparator: { ".!?\n".contains($0) })
-        guard let last = sentences.last(where: { !$0.allSatisfy(\.isWhitespace) }) else { return nil }
-        let words = last.lowercased()
-            .replacingOccurrences(of: "’", with: "'")
-            .split(whereSeparator: { !($0.isLetter || $0.isNumber || $0 == "'") })
-            .map(String.init)
-            .filter { !fillers.contains($0) }
-        let text = words.joined(separator: " ")
-        if let command = phrases[text] { return command }
-        return minutesToAdd(words)
+    static func parse(_ heard: String, language: VoiceLanguage = .current) -> CookingCommand? {
+        VoiceVocabulary.of(language).command(in: heard)
     }
-
-    /// Phrases to give the speech recogniser as hints.
-    static let examples = ["I'm done", "what's next", "next step", "repeat that", "how long left", "add five minutes", "pause", "resume", "stop listening"]
-
-    private static let fillers: Set<String> = ["ok", "okay", "hey", "siri", "cookflow", "please", "um", "uh", "so", "well", "now", "the", "alright"]
-
-    private static let phrases: [String: CookingCommand] = {
-        let groups: [(CookingCommand, [String])] = [
-            (.done, ["done", "i'm done", "im done", "i am done", "all done", "done with this step", "i'm done with this step", "finished", "i'm finished",
-                     "i am finished", "that's done", "it's done", "go to next step", "move on"]),
-            (.whatsNext, ["next", "what's next", "whats next", "what is next", "next step", "what's next step", "what is next step", "what do i do next"]),
-            (.repeatStep, ["repeat", "repeat that", "repeat step", "repeat this step", "say that again", "say it again", "again", "what was that",
-                           "what do i do", "current step", "read step"]),
-            (.timeLeft, ["how long", "how long left", "how much time", "how much time left", "how much time is left", "how much longer", "how long is left",
-                         "time left", "how many minutes left"]),
-            (.pause, ["pause", "pause timer", "wait", "hold on"]),
-            (.resume, ["resume", "resume timer", "continue", "keep going", "start again"]),
-            (.stopListening, ["stop listening", "stop hands free", "hands free off", "turn off hands free"]),
-        ]
-        return Dictionary(groups.flatMap { command, texts in texts.map { ($0, command) } }, uniquingKeysWith: { first, _ in first })
-    }()
-
-    /// "add five minutes", "5 more minutes", "give me two more minutes".
-    private static func minutesToAdd(_ words: [String]) -> CookingCommand? {
-        let asks: Set<String> = ["add", "more", "another", "extra", "give"]
-        let rest: Set<String> = asks.union(["me", "minute", "minutes", "to", "timer", "this"])
-        guard words.contains(where: asks.contains), words.contains(where: { $0.hasPrefix("minute") }) else { return nil }
-        let others = words.filter { !rest.contains($0) }
-        if others.isEmpty, words.contains("minute") { return .addMinutes(1) }
-        guard others.count == 1, let number = Int(others[0]) ?? spokenNumbers[others[0]], (1...60).contains(number) else { return nil }
-        return .addMinutes(number)
-    }
-
-    private static let spokenNumbers = [
-        "a": 1, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
-        "fifteen": 15, "twenty": 20, "thirty": 30,
-    ]
 }
 
-/// Carries out commands and words the answer, spoken by Siri or by CookFlow.
+/// Carries out commands and words the answer, spoken by Siri or by CookFlow. The tone is
+/// a friend in the kitchen: short sentences, one thing at a time.
 @MainActor
 enum CookingCommandRunner {
-    static let nothingCooking = "Nothing is cooking right now. Open CookFlow and start cooking first."
+    static var nothingCooking: String { String(localized: "Nothing is cooking right now. Open CookFlow and start cooking first.") }
+    /// Said when a step's own timer runs out.
+    static var timeIsUp: String { String(localized: "Time's up on this one. Tell me “I'm done” when you're ready.") }
 
     /// For Siri: finds tonight's meal first.
     static func run(_ command: CookingCommand, context: ModelContext, alerts: (any CookingAlerts)?,
@@ -97,9 +53,9 @@ enum CookingCommandRunner {
             return describeNow(CookingSnapshot(session: session, now: now), status: session.status)
         case .whatsNext:
             guard let next = snapshot.upNext.first else {
-                return snapshot.current == nil ? describeNow(snapshot, status: session.status) : "This is the last step."
+                return snapshot.current == nil ? describeNow(snapshot, status: session.status) : String(localized: "Nothing after this. You're on the last step!")
             }
-            return "After this, \(next.dishTitle): \(next.text)"
+            return String(localized: "After this comes \(next.dishTitle). \(sentence(next.text))")
         case .repeatStep:
             guard let current = snapshot.current else { return describeNow(snapshot, status: session.status) }
             return describe(current)
@@ -110,49 +66,71 @@ enum CookingCommandRunner {
                 return describeNow(snapshot, status: session.status)
             }
             model.adjust(target.id, byMinutes: minutes, in: session, context: context, now: now)
-            return "Added \(count(minutes)) to \(target.dishTitle)."
+            return String(localized: "Sure, \(count(minutes)) more for \(target.dishTitle).")
         case .pause:
-            guard snapshot.current != nil else { return "There's no step timer to pause." }
+            guard snapshot.current != nil else { return String(localized: "There's no timer to pause right now.") }
             if !model.isPaused { model.togglePause(session, now: now) }
-            return "Paused."
+            return String(localized: "Okay, paused. Take your time.")
         case .resume:
             if model.isPaused { model.togglePause(session, now: now) }
-            return "Timer running."
+            return String(localized: "Okay, the timer is going again.")
         case .stopListening:
-            return "Hands-free is off."
+            return String(localized: "Hands-free is off.")
         }
     }
 
-    /// "Red-braised pork belly: Sear the pork. 8 minutes."
+    /// "Red-braised pork belly. Sear the pork. That's about 8 minutes."
     static func describe(_ step: CookingStep) -> String {
-        let text = step.text.hasSuffix(".") ? step.text : step.text + "."
-        return "\(step.dishTitle): \(text) \(count(step.durationMin))\(step.isHandsOff ? ", mostly hands-off" : "")."
+        let time = count(step.durationMin)
+        return step.isHandsOff
+            ? String(localized: "\(step.dishTitle). \(sentence(step.text)) That takes about \(time), mostly on its own.")
+            : String(localized: "\(step.dishTitle). \(sentence(step.text)) That's about \(time).")
+    }
+
+    /// For the step that has just started: "Nice! Next up: Red-braised pork belly. …"
+    static func describeNext(_ step: CookingStep) -> String {
+        String(localized: "Nice! Next up: \(describe(step))")
+    }
+
+    /// A background timer has run out: "Rice cooker is done. Check on Steamed rice."
+    static func finished(_ step: CookingStep) -> String {
+        guard let equipment = step.equipmentLabel else { return String(localized: "\(step.dishTitle) is ready. Go and take a look.") }
+        return String(localized: "\(equipment) is done. Go and check on \(step.dishTitle).")
     }
 
     static func describeNow(_ snapshot: CookingSnapshot, status: CookSessionStatus) -> String {
-        if status == .finished || snapshot.isFinished { return "That was the last step. Dinner is served!" }
-        if let current = snapshot.current { return "Next, \(describe(current))" }
+        let served = String(localized: "That was the last step. Dinner is served. Enjoy!")
+        if status == .finished || snapshot.isFinished { return served }
+        if let current = snapshot.current { return describeNext(current) }
         if let waiting = snapshot.running.min(by: { $0.endsAt < $1.endsAt }) {
             let time = waiting.endsAt.formatted(date: .omitted, time: .shortened)
-            return "Every step is going. \(waiting.step.dishTitle) is done at \(time)."
+            return String(localized: "Everything is going, so take a breather. \(waiting.step.dishTitle) is done at \(time).")
         }
-        return "That was the last step. Dinner is served!"
+        return served
     }
 
     private static func timeLeft(_ snapshot: CookingSnapshot, model: CookingViewModel, now: Date) -> String {
         var parts: [String] = []
         if let current = snapshot.current, let left = model.remaining(snapshot, now: now) {
-            parts.append(left > 0 ? "\(current.dishTitle): \(roughly(left)) left on this step." : "\(current.dishTitle): time is up on this step.")
+            parts.append(left > 0 ? String(localized: "\(current.dishTitle) has \(roughly(left)) left on this step.") : String(localized: "Time is up on this step of \(current.dishTitle)."))
         }
         parts += snapshot.running.sorted { $0.endsAt < $1.endsAt }.map {
-            "\($0.step.equipmentLabel ?? $0.step.dishTitle): \(roughly($0.endsAt.timeIntervalSince(now)))."
+            String(localized: "\($0.step.equipmentLabel ?? $0.step.dishTitle) has \(roughly($0.endsAt.timeIntervalSince(now))) to go.")
         }
-        return parts.isEmpty ? "No timers are running." : parts.joined(separator: " ")
+        return parts.isEmpty ? String(localized: "No timers are running.") : parts.joined(separator: " ")
     }
 
     private static func roughly(_ seconds: TimeInterval) -> String {
-        seconds < 60 ? "less than a minute" : count(Int((seconds / 60).rounded()))
+        seconds < 60 ? String(localized: "less than a minute") : count(Int((seconds / 60).rounded()))
     }
 
-    private static func count(_ minutes: Int) -> String { minutes == 1 ? "1 minute" : "\(minutes) minutes" }
+    static func count(_ minutes: Int) -> String {
+        minutes == 1 ? String(localized: "1 minute") : String(localized: "\(minutes) minutes")
+    }
+
+    /// The step's text, ending like a sentence so the voice pauses after it.
+    private static func sentence(_ text: String) -> String {
+        guard let last = text.last, !".!?。！？".contains(last) else { return text }
+        return text + (VoiceLanguage.current.endsSentencesWithFullWidthStop ? "。" : ".")
+    }
 }

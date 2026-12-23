@@ -95,8 +95,9 @@ struct CookingSnapshot: Equatable {
 
     /// "On time · serve 7:00" or "8 min behind · serve 7:00".
     func statusText(formatter: (Date) -> String) -> String {
-        let serve = serveAt.map { " · serve \(formatter($0))" } ?? ""
-        return (minutesBehind >= 2 ? "\(minutesBehind) min behind" : "On time") + serve
+        let status = minutesBehind >= 2 ? String(localized: "\(minutesBehind) min behind") : String(localized: "On time")
+        guard let serveAt else { return status }
+        return String(localized: "\(status) · serve \(formatter(serveAt))")
     }
 }
 

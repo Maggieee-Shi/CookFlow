@@ -64,6 +64,6 @@ enum Diary {
 
     /// "1 meal", "12 meals".
     static func countText(_ count: Int) -> String {
-        count == 1 ? "1 meal" : "\(count) meals"
+        count == 1 ? String(localized: "1 meal") : String(localized: "\(count) meals")
     }
 }

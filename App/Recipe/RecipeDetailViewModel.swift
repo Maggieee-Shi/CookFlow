@@ -50,7 +50,7 @@ final class RecipeDetailViewModel {
     var cookedText: String? {
         let count = recipe.finishedCooks.count
         guard count > 0 else { return nil }
-        return count == 1 ? "Cooked once" : "Cooked \(count) times"
+        return count == 1 ? String(localized: "Cooked once") : String(localized: "Cooked \(count) times")
     }
 
     /// Photos from cooking this dish, newest first, for the "Cooked" row.
@@ -60,14 +60,14 @@ final class RecipeDetailViewModel {
         }
     }
 
-    var servingsText: String { servings == 1 ? "1 serving" : "\(servings) servings" }
+    var servingsText: String { servings == 1 ? String(localized: "1 serving") : String(localized: "\(servings) servings") }
 
     // MARK: Rows
 
     var ingredientRows: [IngredientRow] {
         recipe.orderedIngredients.enumerated().map { index, ingredient in
             var amount = AmountFormatter.format(quantity: ingredient.quantity, unit: ingredient.unit, scale: scale)
-            if ingredient.isOptional { amount = amount.isEmpty ? "optional" : "\(amount) · optional" }
+            if ingredient.isOptional { amount = amount.isEmpty ? String(localized: "optional") : String(localized: "\(amount) · optional") }
             return IngredientRow(id: index, emoji: ingredient.displayEmoji, name: ingredient.name, amount: amount)
         }
     }
@@ -80,11 +80,11 @@ final class RecipeDetailViewModel {
 
     /// "15 min · hands-on", "45 min · hands-off · burner", "40 min · 1 min hands-on · rice cooker".
     static func meta(for step: Step) -> String {
-        var parts = ["\(step.durationMin) min"]
+        var parts = [String(localized: "\(step.durationMin) min")]
         switch step.activeMin {
-        case 0: parts.append("hands-off")
-        case step.durationMin: parts.append("hands-on")
-        default: parts.append("\(step.activeMin) min hands-on")
+        case 0: parts.append(String(localized: "hands-off"))
+        case step.durationMin: parts.append(String(localized: "hands-on"))
+        default: parts.append(String(localized: "\(step.activeMin) min hands-on"))
         }
         if let equipment = step.equipment { parts.append(equipment.displayName) }
         return parts.joined(separator: " · ")

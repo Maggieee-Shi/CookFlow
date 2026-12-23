@@ -25,7 +25,7 @@ struct StartReminders {
     enum Problem: LocalizedError {
         case notAllowed
         var errorDescription: String? {
-            "Allow Reminders or Notifications for CookFlow in Settings to get a reminder."
+            String(localized: "Allow Reminders or Notifications for CookFlow in Settings to get a reminder.")
         }
     }
 
@@ -35,8 +35,8 @@ struct StartReminders {
     static func draft(for session: CookSession, startAt: Date, serveAt: Date) -> ReminderDraft {
         let titles = PlanViewModel.dishes(of: session).map(\.title).formatted(.list(type: .and))
         return ReminderDraft(
-            title: "Start cooking: \(titles)",
-            notes: "To eat at \(serveAt.formatted(date: .omitted, time: .shortened)). Open CookFlow and tap Start cooking.",
+            title: String(localized: "Start cooking: \(titles)"),
+            notes: String(localized: "To eat at \(serveAt.formatted(date: .omitted, time: .shortened)). Open CookFlow and tap Start cooking."),
             dueAt: startAt
         )
     }
@@ -50,7 +50,7 @@ struct StartReminders {
             session.startReminderID = try await store.addOne(draft, toList: RemindersProvider.listName)
         } else {
             let id = Self.notificationPrefix + session.id.uuidString
-            guard await notifier.schedule(id: id, title: "Time to start cooking", body: draft.title, at: startAt) else { throw Problem.notAllowed }
+            guard await notifier.schedule(id: id, title: String(localized: "Time to start cooking"), body: draft.title, at: startAt) else { throw Problem.notAllowed }
             session.startReminderID = id
         }
         try context.save()
@@ -75,7 +75,7 @@ struct StartReminders {
         guard startAt > now else { return }
         let draft = Self.draft(for: session, startAt: startAt, serveAt: serveAt)
         if Self.isNotification(id) {
-            _ = await notifier.schedule(id: id, title: "Time to start cooking", body: draft.title, at: startAt)
+            _ = await notifier.schedule(id: id, title: String(localized: "Time to start cooking"), body: draft.title, at: startAt)
         } else if await store.access() == .granted, (try? await store.update(id: id, to: draft)) == false {
             session.startReminderID = nil
             try? context.save()

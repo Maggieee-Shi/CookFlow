@@ -1,5 +1,6 @@
 import CookFlowCore
 import Foundation
+import NaturalLanguage
 import Scheduler
 
 /// Tonight's plan, laid out for the timeline chart.
@@ -82,7 +83,7 @@ enum TimelinePlanner {
         } catch let error as SchedulerError {
             throw problem(for: error, recipes: recipes)
         } catch {
-            throw TimelineProblem(message: "Couldn't plan tonight: \(error.localizedDescription)")
+            throw TimelineProblem(message: String(localized: "Couldn't plan tonight: \(error.localizedDescription)"))
         }
         let placed = Dictionary(uniqueKeysWithValues: plan.steps.map { ($0.stepID, $0) })
         let lanes = recipes.map { recipe in
@@ -108,8 +109,11 @@ enum TimelinePlanner {
 
     /// The first word of the step, for the bar: "Sear", "Simmer".
     static func shortLabel(_ text: String) -> String {
-        let word = text.split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
-        let trimmed = word.trimmingCharacters(in: .punctuationCharacters)
+        // Finds words in Chinese and Japanese too, which don't put spaces between them.
+        let tokenizer = NLTokenizer(unit: .word)
+        tokenizer.string = text
+        let range = tokenizer.tokens(for: text.startIndex..<text.endIndex).first
+        let trimmed = range.map { String(text[$0]) } ?? ""
         return trimmed.prefix(1).uppercased() + trimmed.dropFirst()
     }
 
@@ -118,16 +122,20 @@ enum TimelinePlanner {
         let id = error.stepIDs.first
         let owner = recipes.first { r in r.orderedSteps.contains { $0.id == id } }
         let number = owner.flatMap { r in r.orderedSteps.firstIndex { $0.id == id } }.map { $0 + 1 }
-        let place = owner.map { "“\($0.title)”" + (number.map { ", step \($0)" } ?? "") } ?? "A recipe"
+        let place = switch (owner, number) {
+        case (let owner?, let number?): String(localized: "“\(owner.title)”, step \(number)")
+        case (let owner?, nil): "“\(owner.title)”"
+        default: String(localized: "A recipe")
+        }
         switch error {
         case .impossibleEquipment(_, let kind):
-            return TimelineProblem(message: "\(place) needs a \(kind.displayName), and your kitchen has none. Add one in Kitchen.")
+            return TimelineProblem(message: String(localized: "\(place) needs a \(kind.displayName), and your kitchen has none. Add one in Kitchen."))
         case .cycle:
-            return TimelineProblem(message: "\(place) has steps that wait on each other. Fix it in the recipe editor.")
+            return TimelineProblem(message: String(localized: "\(place) has steps that wait on each other. Fix it in the recipe editor."))
         case .invalidDuration:
-            return TimelineProblem(message: "\(place) has a timing problem. Fix it in the recipe editor.")
+            return TimelineProblem(message: String(localized: "\(place) has a timing problem. Fix it in the recipe editor."))
         case .duplicateStep, .missingDependency:
-            return TimelineProblem(message: "\(place) has a step that depends on another recipe. Fix it in the recipe editor.")
+            return TimelineProblem(message: String(localized: "\(place) has a step that depends on another recipe. Fix it in the recipe editor."))
         }
     }
 }

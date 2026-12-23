@@ -69,11 +69,17 @@ public struct OnDeviceRecipeGenerator: RecipeGenerating {
     static func photoPrompt(note: String) -> String {
         var prompt = "Write a recipe to cook the dish in this photo at home."
         if !note.isEmpty { prompt += " The cook's note about it: \(note)" }
-        return prompt
+        return prompt + languageNote()
+    }
+
+    /// A photo has no language of its own, so its recipe is written in the app's.
+    static func languageNote(_ language: String = Bundle.main.preferredLocalizations.first ?? "en") -> String {
+        guard !language.hasPrefix("en"), let name = Locale(identifier: "en").localizedString(forIdentifier: language) else { return "" }
+        return " Write the title, ingredients and steps in \(name)."
     }
 
     static func textPrompt(_ text: String) -> String {
-        "Write a clear recipe from this text. It may be a full recipe, a menu entry or a short description:\n\n\(text)"
+        "Write a clear recipe from this text. It may be a full recipe, a menu entry or a short description. Keep the language it is written in:\n\n\(text)"
     }
 
     static func clip(_ text: String) -> String {
@@ -87,9 +93,9 @@ public struct OnDeviceRecipeGenerator: RecipeGenerating {
         } catch let error as LanguageModelSession.GenerationError {
             switch error {
             case .exceededContextWindowSize:
-                throw RecipeAIError.generationFailed("the text is too long. Try a shorter part of it.")
+                throw RecipeAIError.generationFailed(String(localized: "the text is too long. Try a shorter part of it."))
             case .guardrailViolation, .refusal:
-                throw RecipeAIError.generationFailed("the model wouldn't write this one. Try typing it instead.")
+                throw RecipeAIError.generationFailed(String(localized: "the model wouldn't write this one. Try typing it instead."))
             case .assetsUnavailable:
                 throw RecipeAIError.unavailable
             default:

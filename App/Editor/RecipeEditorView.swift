@@ -26,10 +26,10 @@ struct RecipeEditorView: View {
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
                     if let banner = model.aiBanner { AIBanner(text: banner) }
                     titleCard
-                    sectionHeader("Ingredients")
+                    sectionHeader(String(localized: "Ingredients"))
                     ingredientsCard
                     addButton("Add ingredient") { model.addIngredient() }
-                    sectionHeader("Steps")
+                    sectionHeader(String(localized: "Steps"))
                     if let message = model.issues.stepsHeader { InlineError(message: message) }
                     ForEach(model.draft.steps) { step in
                         stepView(step)
@@ -93,9 +93,9 @@ struct RecipeEditorView: View {
             .padding(.vertical, DesignTokens.Spacing.md)
             divider
             HStack {
-                Text("Servings").tokenFont(.body).foregroundStyle(DesignTokens.Color.textPrimary)
+                Text(String(localized: "Servings")).tokenFont(.body).foregroundStyle(DesignTokens.Color.textPrimary)
                 Spacer()
-                PillStepper(label: "Servings", value: $model.draft.servings, range: 1...24) { "\($0)" }
+                PillStepper(label: String(localized: "Servings"), value: $model.draft.servings, range: 1...24) { "\($0)" }
             }
             .padding(.horizontal, DesignTokens.Spacing.lg)
             .padding(.vertical, DesignTokens.Spacing.sm)
@@ -153,7 +153,7 @@ struct RecipeEditorView: View {
             } else {
                 Button { withAnimation(.snappy) { model.toggleExpanded(step.id) } } label: {
                     StepCard(row: .init(id: 0, number: model.number(of: step.id),
-                                        text: step.text.isEmpty ? "New step" : step.text,
+                                        text: step.text.isEmpty ? String(localized: "New step") : step.text,
                                         meta: Self.meta(step)))
                 }
                 .buttonStyle(.plain)
@@ -169,11 +169,11 @@ struct RecipeEditorView: View {
     }
 
     static func meta(_ step: StepDraft) -> String {
-        var parts = ["\(step.durationMin) min"]
+        var parts = [String(localized: "\(step.durationMin) min")]
         switch step.activeMin {
-        case 0: parts.append("hands-off")
-        case step.durationMin: parts.append("hands-on")
-        default: parts.append("\(step.activeMin) min hands-on")
+        case 0: parts.append(String(localized: "hands-off"))
+        case step.durationMin: parts.append(String(localized: "hands-on"))
+        default: parts.append(String(localized: "\(step.activeMin) min hands-on"))
         }
         if let equipment = step.equipment { parts.append(equipment.displayName) }
         return parts.joined(separator: " · ")
@@ -187,7 +187,7 @@ struct RecipeEditorView: View {
             .padding(.top, DesignTokens.Spacing.sm)
     }
 
-    private func addButton(_ title: String, action: @escaping () -> Void) -> some View {
+    private func addButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: "plus").labelStyle(CompactLabelStyle())
         }
@@ -232,13 +232,13 @@ private struct StepEditorCard: View {
                 .padding(.horizontal, DesignTokens.Spacing.lg)
                 .padding(.vertical, DesignTokens.Spacing.md)
 
-                row("Total time") {
-                    PillStepper(label: "Total time", value: step.durationMin, range: RecipeEditorViewModel.durationRange) { "\($0) min" }
+                row(String(localized: "Total time")) {
+                    PillStepper(label: String(localized: "Total time"), value: step.durationMin, range: RecipeEditorViewModel.durationRange) { String(localized: "\($0) min") }
                 }
-                row("Hands-on") {
-                    PillStepper(label: "Hands-on time", value: step.activeMin, range: 0...max(step.wrappedValue.durationMin, step.wrappedValue.activeMin)) { "\($0) min" }
+                row(String(localized: "Hands-on")) {
+                    PillStepper(label: String(localized: "Hands-on time"), value: step.activeMin, range: 0...max(step.wrappedValue.durationMin, step.wrappedValue.activeMin)) { String(localized: "\($0) min") }
                 }
-                row("Equipment") {
+                row(String(localized: "Equipment")) {
                     Picker("Equipment", selection: step.equipment) {
                         Text("None").tag(EquipmentKind?.none)
                         ForEach(EquipmentKind.allCases, id: \.self) { kind in
@@ -248,14 +248,14 @@ private struct StepEditorCard: View {
                     .tint(DesignTokens.Color.textSecondary)
                 }
                 if model.moreOptions.contains(stepID) {
-                    row("Depends on") {
+                    row(String(localized: "Depends on")) {
                         Menu {
                             ForEach(model.draft.steps.filter { $0.id != stepID }) { other in
                                 Button {
                                     model.toggleDependency(of: stepID, on: other.id)
                                 } label: {
                                     let on = step.wrappedValue.dependsOn.contains(other.id)
-                                    Label("Step \(model.number(of: other.id)): \(other.text.isEmpty ? "New step" : other.text)",
+                                    Label("Step \(model.number(of: other.id)): \(other.text.isEmpty ? String(localized: "New step") : other.text)",
                                           systemImage: on ? "checkmark" : "")
                                 }
                             }
@@ -265,8 +265,8 @@ private struct StepEditorCard: View {
                                 .foregroundStyle(DesignTokens.Color.textSecondary)
                         }
                     }
-                    row("Can wait before serving") {
-                        PillStepper(label: "Can wait before serving", value: step.canHoldMin, range: RecipeEditorViewModel.holdRange, step: 5) { $0 == 0 ? "—" : "\($0) min" }
+                    row(String(localized: "Can wait before serving")) {
+                        PillStepper(label: String(localized: "Can wait before serving"), value: step.canHoldMin, range: RecipeEditorViewModel.holdRange, step: 5) { $0 == 0 ? "—" : String(localized: "\($0) min") }
                     }
                 } else {
                     Rectangle().fill(DesignTokens.Color.borderDefault).frame(height: 1)

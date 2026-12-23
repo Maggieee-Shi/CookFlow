@@ -107,5 +107,14 @@ struct ShoppingList {
 
 extension AisleSection {
     /// Section header on the shopping list ("PRODUCE").
-    var title: String { rawValue.uppercased() }
+    var title: String {
+        switch self {
+        case .produce: String(localized: "PRODUCE")
+        case .meat: String(localized: "MEAT")
+        case .dairy: String(localized: "DAIRY")
+        case .pantry: String(localized: "PANTRY")
+        case .frozen: String(localized: "FROZEN")
+        case .other: String(localized: "OTHER")
+        }
+    }
 }

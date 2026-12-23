@@ -1,0 +1,432 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow"
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow uses the camera to photograph a dish or a menu so it can draft the recipe on your iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow nutzt die Kamera, um ein Gericht oder eine Karte zu fotografieren und das Rezept auf deinem iPhone zu entwerfen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow usa la cámara para fotografiar un plato o un menú y crear la receta en tu iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow utilise l'appareil photo pour photographier un plat ou un menu et rédiger la recette sur votre iPhone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow usa la fotocamera per fotografare un piatto o un menù e creare la ricetta sul tuo iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "料理やメニューを撮影し、iPhone上でレシピを作成するためにカメラを使います。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "요리나 메뉴를 촬영해 iPhone에서 레시피를 만들기 위해 카메라를 사용해요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O CookFlow usa a câmera para fotografar um prato ou cardápio e criar a receita no seu iPhone."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow dùng camera để chụp món ăn hoặc thực đơn và soạn công thức ngay trên iPhone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow 使用相机拍摄菜品或菜单，在你的 iPhone 上生成食谱。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow 使用相機拍攝料理或菜單，在你的 iPhone 上產生食譜。"
+          }
+        }
+      }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In hands-free mode CookFlow listens for commands like \"I'm done\". Sound stays on your iPhone and is never saved."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Freihändig-Modus hört CookFlow auf Befehle wie „Ich bin fertig“. Der Ton bleibt auf deinem iPhone und wird nie gespeichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el modo manos libres, CookFlow escucha órdenes como “ya terminé”. El sonido se queda en tu iPhone y nunca se guarda."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En mode mains libres, CookFlow écoute des commandes comme « j'ai fini ». Le son reste sur votre iPhone et n'est jamais enregistré."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In modalità mani libere CookFlow ascolta comandi come “ho finito”. L'audio resta sul tuo iPhone e non viene mai salvato."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハンズフリー中、「できました」などの声を聞き取ります。音声はiPhoneの中だけで扱い、保存しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "핸즈프리 모드에서 “다 했어요” 같은 명령을 들어요. 소리는 iPhone에만 머물고 저장하지 않아요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No modo mãos livres, o CookFlow escuta comandos como “terminei”. O som fica no seu iPhone e nunca é salvo."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ở chế độ rảnh tay, CookFlow nghe các lệnh như “xong rồi”. Âm thanh chỉ ở trên iPhone và không bao giờ được lưu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免提模式下，CookFlow 会听取“做好了”等指令。声音只留在你的 iPhone 上，不会保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免持模式下，CookFlow 會聆聽「做好了」等指令。聲音只留在你的 iPhone 上，不會儲存。"
+          }
+        }
+      }
+    },
+    "NSRemindersFullAccessUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow adds your shopping list and a reminder to start cooking to a CookFlow list in Reminders."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow fügt deine Einkaufsliste und eine Erinnerung an den Kochbeginn einer CookFlow-Liste in Erinnerungen hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow añade tu lista de la compra y un aviso para empezar a cocinar a una lista CookFlow en Recordatorios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow ajoute votre liste de courses et un rappel pour commencer à cuisiner à une liste CookFlow dans Rappels."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow aggiunge la lista della spesa e un promemoria per iniziare a cucinare a una lista CookFlow in Promemoria."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "買い物リストと料理を始める時間を、リマインダーのCookFlowリストに追加します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "장보기 목록과 요리 시작 알림을 미리 알림의 CookFlow 목록에 추가해요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O CookFlow adiciona sua lista de compras e um lembrete para começar a cozinhar a uma lista CookFlow em Lembretes."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow thêm danh sách mua và lời nhắc bắt đầu nấu vào danh sách CookFlow trong Lời nhắc."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow 会把购物清单和开始做饭的提醒加入“提醒事项”中的 CookFlow 列表。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CookFlow 會把購物清單和開始做菜的提醒加到「提醒事項」中的 CookFlow 列表。"
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In hands-free mode CookFlow turns commands like \"I'm done\" into actions, on your iPhone."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Freihändig-Modus setzt CookFlow Befehle wie „Ich bin fertig“ auf deinem iPhone in Aktionen um."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En el modo manos libres, CookFlow convierte órdenes como “ya terminé” en acciones, en tu iPhone."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En mode mains libres, CookFlow transforme des commandes comme « j'ai fini » en actions, sur votre iPhone."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In modalità mani libere CookFlow trasforma comandi come “ho finito” in azioni, sul tuo iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ハンズフリー中、「できました」などの声をiPhone上で操作に変えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "핸즈프리 모드에서 “다 했어요” 같은 명령을 iPhone에서 동작으로 바꿔요."
+          }
+        },
+        "pt" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No modo mãos livres, o CookFlow transforma comandos como “terminei” em ações, no seu iPhone."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ở chế độ rảnh tay, CookFlow biến các lệnh như “xong rồi” thành thao tác ngay trên iPhone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免提模式下，CookFlow 在你的 iPhone 上把“做好了”等语音变成操作。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免持模式下，CookFlow 在你的 iPhone 上把「做好了」等語音變成操作。"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

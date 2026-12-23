@@ -38,7 +38,7 @@ struct CookingOutside: Equatable, Sendable {
         var alerts = running.map { item in
             StepAlert(
                 id: alertPrefix + item.step.id.uuidString,
-                title: "\(item.step.dishEmoji) \(item.step.dishTitle) is done",
+                title: String(localized: "\(item.step.dishEmoji) \(item.step.dishTitle) is done"),
                 body: item.step.text,
                 fireAt: item.endsAt
             )
@@ -59,7 +59,7 @@ struct CookingOutside: Equatable, Sendable {
             if pausedAt == nil, end > now {
                 alerts.append(StepAlert(
                     id: alertPrefix + current.id.uuidString,
-                    title: "\(current.dishEmoji) Time's up",
+                    title: String(localized: "\(current.dishEmoji) Time's up"),
                     body: current.text,
                     fireAt: end
                 ))

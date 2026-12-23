@@ -39,7 +39,7 @@ struct AdjustTimerSheet: View {
                             .buttonStyle(StickerButtonStyle(kind: .secondary))
                             .disabled(!allowed)
                             .opacity(allowed ? 1 : 0.4)
-                            .accessibilityLabel("\(minutes < 0 ? "Take off" : "Add") \(abs(minutes)) \(abs(minutes) == 1 ? "minute" : "minutes")")
+                            .accessibilityLabel(Self.changeLabel(minutes))
                         }
                     }
                     Text(outcome(snapshot, endsAt: now.addingTimeInterval(max(0, left))))
@@ -67,12 +67,20 @@ struct AdjustTimerSheet: View {
         .presentationDragIndicator(.visible)
     }
 
+    /// "Add 5 minutes", "Take off 1 minute".
+    private static func changeLabel(_ minutes: Int) -> String {
+        let amount = CookingCommandRunner.count(abs(minutes))
+        return minutes < 0 ? String(localized: "Take off \(amount)") : String(localized: "Add \(amount)")
+    }
+
     /// "Done at 6:50 PM · dinner still at 7:00 PM".
     private func outcome(_ snapshot: CookingSnapshot, endsAt: Date) -> String {
         let time = { (date: Date) in date.formatted(date: .omitted, time: .shortened) }
-        let done = "Done at \(time(endsAt))"
+        let done = String(localized: "Done at \(time(endsAt))")
         guard let serveAt = snapshot.serveAt else { return done }
-        return "\(done) · dinner \(snapshot.minutesBehind >= 1 ? "now" : "still") at \(time(serveAt))"
+        return snapshot.minutesBehind >= 1
+            ? String(localized: "\(done) · dinner now at \(time(serveAt))")
+            : String(localized: "\(done) · dinner still at \(time(serveAt))")
     }
 }
 

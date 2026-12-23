@@ -65,17 +65,17 @@ final class CaptureViewModel {
 
     var draftButtonTitle: String {
         switch source {
-        case .typeIt: "Start typing"
-        case .pasteText where !aiAvailable: "Read recipe"
-        default: "Draft recipe"
+        case .typeIt: String(localized: "Start typing")
+        case .pasteText where !aiAvailable: String(localized: "Read recipe")
+        default: String(localized: "Draft recipe")
         }
     }
 
     var draftingMessage: String {
         switch source {
-        case .dishPhoto: "Reading the photo on your iPhone. This takes a few seconds."
-        case .menuPhoto: "Reading the menu on your iPhone. This takes a few seconds."
-        case .pasteText, .typeIt: "Reading the recipe on your iPhone. This takes a few seconds."
+        case .dishPhoto: String(localized: "Reading the photo on your iPhone. This takes a few seconds.")
+        case .menuPhoto: String(localized: "Reading the menu on your iPhone. This takes a few seconds.")
+        case .pasteText, .typeIt: String(localized: "Reading the recipe on your iPhone. This takes a few seconds.")
         }
     }
 
@@ -147,7 +147,7 @@ final class CaptureViewModel {
     }
 
     struct MenuReadError: LocalizedError {
-        var errorDescription: String? { "Couldn't read any text in that photo. Try a sharper, closer photo of the menu." }
+        var errorDescription: String? { String(localized: "Couldn't read any text in that photo. Try a sharper, closer photo of the menu.") }
     }
 
     static func message(for error: Error) -> String {

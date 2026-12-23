@@ -24,7 +24,7 @@ struct GroceryListCard: View {
                 }
                 if !list.stapleItems.isEmpty {
                     if !groups.isEmpty { divider }
-                    AisleHeader(title: "ALWAYS HAVE")
+                    AisleHeader(title: String(localized: "ALWAYS HAVE"))
                     ForEach(list.stapleItems, id: \.self) { row($0) }
                 }
             case .byDish:
@@ -51,9 +51,9 @@ struct GroceryListCard: View {
 
     /// "Always have" or "Also in Garlic bok choy".
     private func note(for item: GroceryItem, in dish: ShoppingList.Dish) -> String? {
-        if list.isStaple(item) { return "Always have" }
+        if list.isStaple(item) { return String(localized: "Always have") }
         let others = list.otherDishes(needing: item, besides: dish)
-        return others.isEmpty ? nil : "Also in \(others.formatted(.list(type: .and)))"
+        return others.isEmpty ? nil : String(localized: "Also in \(others.formatted(.list(type: .and)))")
     }
 }
 
@@ -216,9 +216,9 @@ struct AlwaysHaveRow: View {
 
     private var title: String {
         switch count {
-        case 0: "Choose what you always have"
-        case 1: "1 thing you always have"
-        default: "\(count) things you always have"
+        case 0: String(localized: "Choose what you always have")
+        case 1: String(localized: "1 thing you always have")
+        default: String(localized: "\(count) things you always have")
         }
     }
 }

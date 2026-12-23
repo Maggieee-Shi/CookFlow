@@ -87,7 +87,7 @@ struct CookingModeView: View {
                 // Said only for timers that ran out, not ones the cook just ended.
                 for id in old where !new.contains(id) && model.undo == nil {
                     if let step = snapshot.steps.first(where: { $0.id == id }) {
-                        handsFree.say("\(step.equipmentLabel ?? step.dishTitle) timer is done. \(step.dishTitle).")
+                        handsFree.say(CookingCommandRunner.finished(step))
                     }
                 }
                 // A hands-off step finished in the background: refresh the Live Activity.
@@ -98,14 +98,14 @@ struct CookingModeView: View {
                 model.syncOutside(session, now: now)
                 if let step = snapshot.current {
                     if handsFree.isOn {
-                        handsFree.say("Next, \(CookingCommandRunner.describe(step))")
+                        handsFree.say(CookingCommandRunner.describeNext(step))
                     } else {
-                        AccessibilityNotification.Announcement("Next: \(step.dishTitle). \(step.text)").post()
+                        AccessibilityNotification.Announcement(String(localized: "Next: \(step.dishTitle). \(step.text)")).post()
                     }
                 }
             }
             .onChange(of: (model.remaining(snapshot, now: now) ?? 1) <= 0) { _, isUp in
-                if isUp { handsFree.say("Time's up on this step. Say, I'm done, when you're ready.") }
+                if isUp { handsFree.say(CookingCommandRunner.timeIsUp) }
             }
         }
         .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
@@ -344,7 +344,7 @@ private struct UpNextList: View {
                         .foregroundStyle(DesignTokens.Color.textTertiary)
                 }
                 .accessibilityElement(children: .ignore)
-                .accessibilityLabel("At \(step.plannedStart.formatted(date: .omitted, time: .shortened)), \(step.dishTitle): \(step.text). \(step.durationMin) minutes\(step.isHandsOff ? ", mostly hands-off" : "")")
+                .accessibilityLabel("At \(step.plannedStart.formatted(date: .omitted, time: .shortened)), \(step.dishTitle): \(step.text). \(step.durationMin) minutes\(step.isHandsOff ? String(localized: ", mostly hands-off") : "")")
             }
         }
     }

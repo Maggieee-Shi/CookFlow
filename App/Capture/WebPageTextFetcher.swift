@@ -6,7 +6,7 @@ protocol LinkTextFetching: Sendable {
 }
 
 struct LinkFetchError: LocalizedError, Equatable {
-    var errorDescription: String? { "Couldn't open that link. Copy the recipe text and paste it instead." }
+    var errorDescription: String? { String(localized: "Couldn't open that link. Copy the recipe text and paste it instead.") }
 }
 
 /// Downloads the page and pulls out the recipe: the schema.org Recipe data most recipe

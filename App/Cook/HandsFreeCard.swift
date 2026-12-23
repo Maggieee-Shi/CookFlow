@@ -4,8 +4,24 @@ import SwiftUI
 /// Screen/CookingMode (hands-free).
 struct HandsFreeCard: View {
     let model: HandsFreeModel
+    @State private var isPickingVoice = false
 
     var body: some View {
+        card.sheet(isPresented: $isPickingVoice) { VoiceSheet(model: model) }
+    }
+
+    private var voiceButton: some View {
+        Button { isPickingVoice = true } label: {
+            Image(systemName: "slider.horizontal.3")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(DesignTokens.Color.accentHighlight)
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("Choose a voice")
+    }
+
+    @ViewBuilder
+    private var card: some View {
         if model.isOn {
             HStack(spacing: DesignTokens.Spacing.md) {
                 Image(systemName: icon)
@@ -19,6 +35,7 @@ struct HandsFreeCard: View {
                 }
                 .accessibilityElement(children: .combine)
                 Spacer(minLength: 0)
+                voiceButton
                 Button { model.turnOff() } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 14, weight: .bold))
@@ -32,16 +49,19 @@ struct HandsFreeCard: View {
             .padding(.vertical, DesignTokens.Spacing.sm)
             .sticker(cornerRadius: DesignTokens.Radius.md, fill: DesignTokens.Color.accentHighlightSoft)
         } else {
-            Button { Task { await model.turnOn() } } label: {
-                Label("Go hands-free", systemImage: "mic")
-                    .labelStyle(CompactLabelStyle())
-                    .tokenFont(.headline)
-                    .foregroundStyle(DesignTokens.Color.accentHighlight)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background(DesignTokens.Color.accentHighlightSoft, in: Capsule())
+            HStack(spacing: DesignTokens.Spacing.sm) {
+                Button { Task { await model.turnOn() } } label: {
+                    Label("Go hands-free", systemImage: "mic")
+                        .labelStyle(CompactLabelStyle())
+                        .tokenFont(.headline)
+                        .foregroundStyle(DesignTokens.Color.accentHighlight)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .background(DesignTokens.Color.accentHighlightSoft, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Reads steps aloud and listens for “I'm done”")
+                voiceButton.background(DesignTokens.Color.accentHighlightSoft, in: Circle())
             }
-            .buttonStyle(.plain)
-            .accessibilityHint("Reads steps aloud and listens for “I'm done”")
         }
     }
 
@@ -55,16 +75,16 @@ struct HandsFreeCard: View {
 
     private var title: String {
         switch model.state {
-        case .off, .starting: "Getting ready…"
-        case .listening: "Listening"
-        case .speaking: "Speaking"
-        case .speakOnly: "Reading steps aloud"
+        case .off, .starting: String(localized: "Getting ready…")
+        case .listening: String(localized: "Listening")
+        case .speaking: String(localized: "Speaking")
+        case .speakOnly: String(localized: "Reading steps aloud")
         }
     }
 
     private var detail: String {
         if case .speakOnly(let problem) = model.state { return problem.errorDescription ?? "" }
-        if let heard = model.lastHeard { return "Heard “\(heard)”" }
-        return "Say “I’m done”, “what’s next” or “add 5 minutes”"
+        if let heard = model.lastHeard { return String(localized: "Heard “\(heard)”") }
+        return String(localized: "Say “I’m done”, “what’s next” or “add 5 minutes”")
     }
 }

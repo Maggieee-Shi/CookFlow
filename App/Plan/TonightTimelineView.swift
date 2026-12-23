@@ -98,9 +98,9 @@ struct TonightTimelineView: View {
 
     /// "Start at 5:47 PM to eat at 7:00 PM · 46 min hands-on".
     private func summary(_ preview: TimelinePreview) -> String {
-        let hands = "\(preview.handsOnMinutes) min hands-on"
-        guard preview.startsLater(than: now) else { return "Start now · \(hands)" }
-        return "Start at \(preview.startAt.formatted(date: .omitted, time: .shortened)) to eat at \(preview.serveAt.formatted(date: .omitted, time: .shortened)) · \(hands)"
+        let hands = String(localized: "\(preview.handsOnMinutes) min hands-on")
+        guard preview.startsLater(than: now) else { return String(localized: "Start now · \(hands)") }
+        return String(localized: "Start at \(preview.startAt.formatted(date: .omitted, time: .shortened)) to eat at \(preview.serveAt.formatted(date: .omitted, time: .shortened)) · \(hands)")
     }
 
     private func openPicker(_ session: CookSession?) {
@@ -168,9 +168,9 @@ struct TimelineChart: View {
             }
 
             HStack(spacing: DesignTokens.Spacing.lg) {
-                legend(DesignTokens.Color.dish2, "Hands-on")
-                legend(DesignTokens.Color.dish2Soft, "Hands-off")
-                legend(DesignTokens.Color.accentPrimary, "Serve \(preview.serveAt.formatted(date: .omitted, time: .shortened))", width: 3)
+                legend(DesignTokens.Color.dish2, String(localized: "Hands-on"))
+                legend(DesignTokens.Color.dish2Soft, String(localized: "Hands-off"))
+                legend(DesignTokens.Color.accentPrimary, String(localized: "Serve \(preview.serveAt.formatted(date: .omitted, time: .shortened))"), width: 3)
             }
             .accessibilityHidden(true)
         }
@@ -204,7 +204,7 @@ struct TimelineChart: View {
     }
 
     private func laneDescription(_ lane: TimelinePreview.Lane) -> String {
-        let steps = lane.bars.map { "\($0.label) at \($0.start.formatted(date: .omitted, time: .shortened))" }
+        let steps = lane.bars.map { String(localized: "\($0.label) at \($0.start.formatted(date: .omitted, time: .shortened))") }
         return "\(lane.title): " + steps.joined(separator: ", ")
     }
 }

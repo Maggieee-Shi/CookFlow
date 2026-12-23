@@ -48,16 +48,17 @@ public enum AmountFormatter {
     }
 }
 
+// String(localized:) looks in the app's own string catalog, App/Localizable.xcstrings.
 extension EquipmentKind {
     /// Lower-case name for running text ("8 min · hands-on · burner").
     public var displayName: String {
         switch self {
-        case .burner: "burner"
-        case .oven: "oven"
-        case .riceCooker: "rice cooker"
-        case .steamer: "steamer"
-        case .wok: "wok"
-        case .microwave: "microwave"
+        case .burner: String(localized: "burner")
+        case .oven: String(localized: "oven")
+        case .riceCooker: String(localized: "rice cooker")
+        case .steamer: String(localized: "steamer")
+        case .wok: String(localized: "wok")
+        case .microwave: String(localized: "microwave")
         }
     }
 }

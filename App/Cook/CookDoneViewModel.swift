@@ -31,8 +31,8 @@ final class CookDoneViewModel {
     /// "3 dishes, right on time." or "2 dishes, 12 min later than planned."
     var headline: String {
         let count = dishes.count
-        let dishes = count == 1 ? "1 dish" : "\(count) dishes"
-        return minutesLate >= 2 ? "\(dishes), \(minutesLate) min later than planned." : "\(dishes), right on time."
+        let dishes = count == 1 ? String(localized: "1 dish") : String(localized: "\(count) dishes")
+        return minutesLate >= 2 ? String(localized: "\(dishes), \(minutesLate) min later than planned.") : String(localized: "\(dishes), right on time.")
     }
 
     func toggleCover(_ recipe: Recipe) {

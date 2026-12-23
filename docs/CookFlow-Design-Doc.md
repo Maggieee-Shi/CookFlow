@@ -82,7 +82,7 @@ Four flows make up the app: capture, library and share, shop, cook. Each runs on
 2. The scheduler builds one timeline across all dishes.
 3. Cooking mode shows one step at a time, with the next two steps queued and the dish each belongs to.
 4. Hands-off steps start timers, shown as a Live Activity on the lock screen and Dynamic Island.
-5. A tap, "I'm done" in hands-free mode, or "Hey Siri, I'm done in CookFlow" moves forward; "what's next" only reads the next step. Any timer can be made longer or shorter, or ended. The timeline re-plans after each change.
+5. A tap, "I'm done" in hands-free mode, or "Hey Siri, finish this step in CookFlow" moves forward; "what's next" only reads the next step. Any timer can be made longer or shorter, or ended. The timeline re-plans after each change.
 6. After the last step, "Dinner's served!" invites a photo (Skip is always one tap). The user picks which dishes the photo becomes the cover for and can add a one-line note.
 
 **5. Diary**
@@ -319,6 +319,7 @@ v1 has no server at all: the AI runs on the phone and groceries leave the app as
 
 | Layer | Choice |
 | --- | --- |
+| App languages | English, Chinese (Simplified, Traditional), Japanese, Korean, Vietnamese, Spanish, French, German, Italian, Portuguese; follows the iPhone's language |
 | Language | Swift 6, strict concurrency (async/await, actors) |
 | UI | SwiftUI (iOS 27 target), UIKit only where needed (camera scanner) |
 | Architecture | MVVM with `@Observable`; feature modules as Swift packages (Scheduler, RecipeAI, Shopping, Cooking) |

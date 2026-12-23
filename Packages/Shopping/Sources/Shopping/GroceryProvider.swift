@@ -15,9 +15,9 @@ public enum GroceryError: LocalizedError, Equatable, Sendable {
 
     public var errorDescription: String? {
         switch self {
-        case .accessDenied: "CookFlow can't add to Reminders. Allow it in Settings › Privacy › Reminders, or use Share to send the list."
-        case .nothingToSend: "Everything's already at home, so there's nothing to send."
-        case .failed(let reason): "Couldn't send the list: \(reason)"
+        case .accessDenied: String(localized: "CookFlow can't add to Reminders. Allow it in Settings › Privacy › Reminders, or use Share to send the list.")
+        case .nothingToSend: String(localized: "Everything's already at home, so there's nothing to send.")
+        case .failed(let reason): String(localized: "Couldn't send the list: \(reason)")
         }
     }
 }

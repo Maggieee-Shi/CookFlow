@@ -42,7 +42,7 @@ public protocol ReminderStore: Sendable {
 public struct RemindersProvider: GroceryProvider {
     public static let listName = "CookFlow"
     public let id = "reminders"
-    public let displayName = "Reminders"
+    public let displayName = String(localized: "Reminders")
     private let store: any ReminderStore
 
     public init(store: any ReminderStore) {

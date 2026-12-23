@@ -29,10 +29,10 @@ public enum RecipeAIError: Error, Sendable, Hashable {
 extension RecipeAIError: LocalizedError {
     public var errorDescription: String? {
         switch self {
-        case .unavailable: "Apple Intelligence isn't available on this iPhone right now."
-        case .photosUnsupported: "This iPhone can't draft recipes from photos. Paste or type the recipe instead."
-        case .nothingToDraft: "There's nothing to make a recipe from yet."
-        case .generationFailed(let reason): "Couldn't draft a recipe: \(reason)"
+        case .unavailable: String(localized: "Apple Intelligence isn't available on this iPhone right now.")
+        case .photosUnsupported: String(localized: "This iPhone can't draft recipes from photos. Paste or type the recipe instead.")
+        case .nothingToDraft: String(localized: "There's nothing to make a recipe from yet.")
+        case .generationFailed(let reason): String(localized: "Couldn't draft a recipe: \(reason)")
         }
     }
 }

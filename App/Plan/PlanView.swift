@@ -44,12 +44,12 @@ struct PlanView: View {
                         }
                     }
                     if let session, !dishes.isEmpty {
-                        Text("Tonight · \(dishes.count == 1 ? "1 dish" : "\(dishes.count) dishes")")
+                        Text("Tonight · \(dishes.count == 1 ? String(localized: "1 dish") : String(localized: "\(dishes.count) dishes"))")
                             .tokenFont(.title3)
                             .foregroundStyle(DesignTokens.Color.textPrimary)
                         DishPills(dishes: dishes, session: session, model: model, isEditable: session.status == .planned) { openPicker(session) }
                         if !list.items.isEmpty {
-                            SegmentedPill(options: [(.total, "Total"), (.byDish, "By dish")], selection: $grouping)
+                            SegmentedPill(options: [(.total, String(localized: "Total")), (.byDish, String(localized: "By dish"))], selection: $grouping)
                             TickToBuyHeader(hasTicks: !list.toBuy.isEmpty) {
                                 try? list.selectAll(session: session, context: context)
                             } onClear: {
@@ -153,7 +153,8 @@ struct DishPills: View {
     }
 
     private func label(for recipe: Recipe) -> String {
-        "\(recipe.title), \(session.servings(for: recipe)) servings"
+        let servings = session.servings(for: recipe)
+        return "\(recipe.title), \(servings == 1 ? String(localized: "1 serving") : String(localized: "\(servings) servings"))"
     }
 }
 

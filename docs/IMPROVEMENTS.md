@@ -77,3 +77,41 @@ Main risk: kitchen noise, and CookFlow hearing its own voice. It stops listening
 7.4 comes before 7.5 because "add five minutes" needs it.
 
 **iCloud:** 7.1, 7.3 and 7.4 add saved fields. Deploy the iCloud schema to production after they are done, because deployed fields can't be removed or renamed.
+
+# Round 2 (from Dec 22)
+
+From trying hands-free on an iPhone: the voice sounds flat, "Hey Siri" never reached CookFlow, and the app only speaks English.
+
+## 8.1 Siri
+
+What was found: asked in the simulator, Siri searched the web for "What's next in CookFlow", and no phrase reached the app, although the phrases were installed. The app doesn't need to be in the App Store, and nothing found says it needs the Siri capability (that is for SiriKit).
+
+- Phrases that are plain commands come first: "Finish this step in CookFlow", "Read the next step in CookFlow". Question-shaped phrases go to web search, and "Tell CookFlow …" is taken as a text message (Siri answered "you haven't set up iMessage"), so no language uses it.
+- The app's name in every language's `InfoPlist` strings. Without it, Apple's shortcuts button left the name out in German, Japanese and Chinese, and Siri phrases need the name.
+- "Cook Flow", two words, as another name for the app.
+- Phrases in an `AppShortcuts` string catalog, which Apple advises and other languages need.
+- A link from the voice sheet to CookFlow's shortcuts, where Siri can be switched on for the app.
+
+Only an iPhone can confirm this. Until it does, in-app listening is the way to cook hands-free.
+
+## 8.2 A warmer voice
+
+- Friendlier wording, short sentences, a pause between the dish and the step.
+- The best voice installed on the phone, not the basic one. A "Voice" sheet lets the cook hear and pick one, and says how to download better ones. Siri's own voice is not available to apps.
+
+## 8.3 Languages
+
+Chosen from what Apple supports on the device for all three jobs: listening, speaking and writing recipes.
+
+| Region | Languages |
+| --- | --- |
+| Asia | Chinese (Simplified), Chinese (Traditional), Japanese, Korean, Vietnamese |
+| Europe | Spanish, French, German, Italian, Portuguese |
+| North America | English, plus Mexican Spanish and Canadian French voices |
+
+Hindi, Thai and Indonesian are left out for now: Apple's on-device model can't write recipes in them.
+
+- The app follows the iPhone's language, or the one set for CookFlow in Settings. No picker of its own.
+- Voice commands, spoken replies, Siri phrases, screens and new recipes use that language.
+- A recipe keeps the language it was written in, and each sentence is read by a voice for its own language.
+- Translations are written by Claude; a native speaker should read them before the App Store release.

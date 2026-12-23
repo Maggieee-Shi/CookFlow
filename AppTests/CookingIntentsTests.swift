@@ -46,7 +46,7 @@ struct CookingIntentsTests {
         #expect(after.current?.id == second.id)
         #expect(after.current?.plannedStart == now)
         #expect(session.progress.first { $0.stepID == first.id }?.finishedAt != nil)
-        #expect(reply.hasPrefix("Next, \(second.dishTitle): \(second.text)"))
+        #expect(reply.hasPrefix("Nice! Next up: \(second.dishTitle). \(second.text)"))
     }
 
     @Test("updates the Live Activity")
@@ -87,7 +87,7 @@ struct CookingIntentsTests {
         let snapshot = CookingSnapshot(session: session, now: now)
         try #require(snapshot.current == nil && !snapshot.running.isEmpty)
         let reply = CookingCommandRunner.describeNow(snapshot, status: session.status)
-        #expect(reply.hasPrefix("Every step is going."))
+        #expect(reply.hasPrefix("Everything is going, so take a breather."))
     }
 
     @Test("asking what's next reads the next step and does not move on")
@@ -96,7 +96,7 @@ struct CookingIntentsTests {
         let before = CookingSnapshot(session: session, now: start)
         let next = try #require(before.upNext.first)
         let reply = await CookingCommandRunner.run(.whatsNext, context: context, alerts: nil, now: start)
-        #expect(reply == "After this, \(next.dishTitle): \(next.text)")
+        #expect(reply.hasPrefix("After this comes \(next.dishTitle). \(next.text)"))
         #expect(CookingSnapshot(session: session, now: start).current == before.current)
     }
 
@@ -108,7 +108,7 @@ struct CookingIntentsTests {
         let current = try #require(CookingSnapshot(session: session, now: start).current)
         let run = { CookingCommandRunner.run($0, session: session, model: model, context: context, now: start) }
         #expect(run(.repeatStep).contains(current.text))
-        #expect(run(.addMinutes(5)) == "Added 5 minutes to \(current.dishTitle).")
+        #expect(run(.addMinutes(5)) == "Sure, 5 minutes more for \(current.dishTitle).")
         #expect(run(.timeLeft).contains("\(current.durationMin + 5) minutes left on this step"))
         _ = run(.pause)
         #expect(model.isPaused)

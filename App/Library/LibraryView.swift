@@ -170,9 +170,9 @@ private struct TonightCard: View {
     }
 
     private var summary: String {
-        let dishes = model.dishCount == 1 ? "1 dish" : "\(model.dishCount) dishes"
-        guard let readyAt = model.readyAt else { return "\(dishes) planned" }
-        return "\(dishes) · ready at \(readyAt.formatted(date: .omitted, time: .shortened))"
+        let dishes = model.dishCount == 1 ? String(localized: "1 dish") : String(localized: "\(model.dishCount) dishes")
+        guard let readyAt = model.readyAt else { return String(localized: "\(dishes) planned") }
+        return String(localized: "\(dishes) · ready at \(readyAt.formatted(date: .omitted, time: .shortened))")
     }
 }
 

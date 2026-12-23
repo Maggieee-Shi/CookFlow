@@ -1,9 +1,10 @@
 import CookFlowCore
+import Foundation
 
 /// The list as plain text, for the system share sheet (Messages, Notes, anything).
 public struct ShareProvider: GroceryProvider {
     public let id = "share"
-    public let displayName = "Share"
+    public let displayName = String(localized: "Share")
 
     public init() {}
 

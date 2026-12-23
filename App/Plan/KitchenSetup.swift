@@ -47,6 +47,6 @@ extension EquipmentKind {
 
     /// "Burners", "Oven" — the Kitchen sheet's row titles.
     var settingsTitle: String {
-        self == .burner ? "Burners" : displayName.prefix(1).uppercased() + displayName.dropFirst()
+        self == .burner ? String(localized: "Burners") : displayName.prefix(1).uppercased() + displayName.dropFirst()
     }
 }

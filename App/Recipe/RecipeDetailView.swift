@@ -116,7 +116,7 @@ struct RecipeDetailView: View {
             Button {
                 do {
                     if try model.addToTonight(sessions: sessions, context: context) == .full {
-                        addError = "Tonight already has \(RecipeDetailViewModel.maxDishesTonight) dishes."
+                        addError = String(localized: "Tonight already has \(RecipeDetailViewModel.maxDishesTonight) dishes.")
                     }
                 } catch {
                     addError = error.localizedDescription

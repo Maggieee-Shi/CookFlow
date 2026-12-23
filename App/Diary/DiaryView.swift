@@ -37,7 +37,7 @@ struct DiaryView: View {
 
     private func header(count: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(recipe?.title ?? "Diary")
+            Text(recipe?.title ?? String(localized: "Diary"))
                 .tokenFont(recipe == nil ? .largeTitle : .title2)
                 .foregroundStyle(DesignTokens.Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -98,7 +98,7 @@ private struct DiaryCard: View {
     private var accessibilityText: String {
         var parts = [entry.date.formatted(date: .complete, time: .omitted), entry.dishTitles.joined(separator: ", ")]
         if !entry.note.isEmpty { parts.append(entry.note) }
-        if entry.photo != nil { parts.append("with photo") }
+        if entry.photo != nil { parts.append(String(localized: "with photo")) }
         return parts.joined(separator: ". ")
     }
 }

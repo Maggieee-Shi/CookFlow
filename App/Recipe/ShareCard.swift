@@ -64,7 +64,7 @@ enum ShareCardRenderer {
     static func uiImage(for recipe: Recipe, minutes: Int?) -> UIImage? {
         let model = RecipeDetailViewModel(recipe: recipe)
         var subtitle = model.servingsText
-        if let minutes { subtitle = "\(minutes) min · " + subtitle }
+        if let minutes { subtitle = String(localized: "\(minutes) min") + " · " + subtitle }
         let card = ShareCardView(
             title: recipe.title, cover: recipe.cover, tint: DishTint.forEmoji(recipe.emoji),
             subtitle: subtitle, ingredients: model.ingredientRows

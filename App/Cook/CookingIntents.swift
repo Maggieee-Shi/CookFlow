@@ -1,5 +1,6 @@
 import AppIntents
 import CookFlowCore
+import OSLog
 import SwiftData
 
 // Siri and Shortcuts while cooking. None of them opens the app, so they work with the
@@ -72,15 +73,18 @@ struct AddMinutesIntent: AppIntent {
 @MainActor
 private func answer(_ command: CookingCommand, _ container: ModelContainer) async -> IntentDialog {
     let reply = await CookingCommandRunner.run(command, context: container.mainContext, alerts: LiveCookingAlerts())
+    // Shows in Console that Siri reached the app; the reply itself stays private.
+    Logger(subsystem: "app.cookflow.CookFlow", category: "Siri").notice("Ran \(String(describing: command), privacy: .public)")
     return IntentDialog(stringLiteral: reply)
 }
 
-/// Siri and Shortcuts phrases.
+/// Siri and Shortcuts phrases. Never "Tell CookFlow …": Siri takes that as a text message.
 struct CookFlowShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: StepDoneIntent(),
             phrases: [
+                "Finish this step in \(.applicationName)",
                 "I'm done in \(.applicationName)",
                 "\(.applicationName) I'm done",
                 "Done with this step in \(.applicationName)",
@@ -92,6 +96,7 @@ struct CookFlowShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: WhatsNextIntent(),
             phrases: [
+                "Read the next step in \(.applicationName)",
                 "What's next in \(.applicationName)",
                 "What's the next step in \(.applicationName)",
                 "Next step in \(.applicationName)",
@@ -108,7 +113,7 @@ struct CookFlowShortcuts: AppShortcutsProvider {
         )
         AppShortcut(
             intent: TimeLeftIntent(),
-            phrases: ["How long left in \(.applicationName)", "How much time is left in \(.applicationName)"],
+            phrases: ["Check the timers in \(.applicationName)", "How long left in \(.applicationName)", "How much time is left in \(.applicationName)"],
             shortTitle: "Time left",
             systemImageName: "timer"
         )

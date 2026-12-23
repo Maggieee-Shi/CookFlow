@@ -20,7 +20,7 @@ struct WhenToEatCard: View {
                 .tokenFont(.title3)
                 .foregroundStyle(DesignTokens.Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            SegmentedPill(options: [(true, "ASAP"), (false, "Eat at")], selection: asap)
+            SegmentedPill(options: [(true, String(localized: "ASAP")), (false, String(localized: "Eat at"))], selection: asap)
             if session.targetServeAt == nil {
                 HStack {
                     Text("Ready about").tokenFont(.body).foregroundStyle(DesignTokens.Color.textSecondary)
@@ -74,8 +74,9 @@ struct WhenToEatCard: View {
     }
 
     private var reminderDetail: String {
-        let place = StartReminders.isNotification(session.startReminderID) ? "as a notification" : "in Reminders"
-        return "\(time(preview.startAt)), \(place)"
+        StartReminders.isNotification(session.startReminderID)
+            ? String(localized: "\(time(preview.startAt)), as a notification")
+            : String(localized: "\(time(preview.startAt)), in Reminders")
     }
 
     // MARK: Choices
@@ -106,7 +107,7 @@ struct WhenToEatCard: View {
                         try await reminders.turnOff(for: session, context: context)
                     }
                 } catch {
-                    reminderProblem = (error as? LocalizedError)?.errorDescription ?? "Couldn't change the reminder. Try again."
+                    reminderProblem = (error as? LocalizedError)?.errorDescription ?? String(localized: "Couldn't change the reminder. Try again.")
                 }
                 isSavingReminder = false
             }

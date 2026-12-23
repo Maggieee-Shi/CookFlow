@@ -23,9 +23,9 @@ enum VoiceProblem: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .microphoneOff: "CookFlow can't hear you. Allow the microphone in Settings. Steps are still read aloud."
-        case .unsupported: "Voice commands aren't available on this iPhone. Steps are still read aloud, and Siri still works."
-        case .failed: "Listening stopped. Turn hands-free off and on to try again."
+        case .microphoneOff: String(localized: "CookFlow can't hear you. Allow the microphone in Settings. Steps are still read aloud.")
+        case .unsupported: String(localized: "Voice commands aren't available on this iPhone. Steps are still read aloud, and Siri still works.")
+        case .failed: String(localized: "Listening stopped. Turn hands-free off and on to try again.")
         }
     }
 }
@@ -128,6 +128,13 @@ final class HandsFreeModel {
             listener.setMuted(false)
             if state == .speaking { state = .listening }
         }
+    }
+
+    /// Lets the cook hear a voice they just picked, whether or not hands-free is on.
+    func tryVoice() {
+        let sample = String(localized: "Hi! I'll read you each step while you cook.")
+        speaker.stop()
+        if isOn { say(sample) } else { Task { await speaker.speak(sample) } }
     }
 
     /// Waits for everything being read aloud; for tests.

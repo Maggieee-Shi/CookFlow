@@ -25,16 +25,16 @@ final class GrocerySendViewModel {
     /// A link a store-cart provider wants opened.
     private(set) var urlToOpen: URL?
 
-    static let listTitle = "Tonight's shopping"
+    static let listTitle = String(localized: "Tonight's shopping")
 
     var isSending: Bool { sendingID != nil }
 
     /// "Send 3 items to Reminders".
     static func buttonTitle(for provider: any GroceryProvider, count: Int) -> String {
         switch count {
-        case 0: "Send to \(provider.displayName)"
-        case 1: "Send 1 item to \(provider.displayName)"
-        default: "Send \(count) items to \(provider.displayName)"
+        case 0: String(localized: "Send to \(provider.displayName)")
+        case 1: String(localized: "Send 1 item to \(provider.displayName)")
+        default: String(localized: "Send \(count) items to \(provider.displayName)")
         }
     }
 
@@ -51,7 +51,9 @@ final class GrocerySendViewModel {
         do {
             switch try await provider.send(items, title: Self.listTitle) {
             case .exported(let list):
-                outcome = .sent("Added \(items.count == 1 ? "1 item" : "\(items.count) items") to your \(list) list in \(provider.displayName).")
+                outcome = .sent(items.count == 1
+                    ? String(localized: "Added 1 item to your \(list) list in \(provider.displayName).")
+                    : String(localized: "Added \(items.count) items to your \(list) list in \(provider.displayName)."))
             case .openURL(let url):
                 urlToOpen = url
             case .share:
