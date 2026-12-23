@@ -16,15 +16,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Select Xcode 27
-        run: |
-          # Match the local toolchain (Xcode 27.2); fall back to the newest Xcode 27.
-          XCODE=/Applications/Xcode_27.2.app
-          [ -d "$XCODE" ] || XCODE=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -1)
-          if [ -z "$XCODE" ]; then
-            echo "::error::No Xcode 27 on this runner. Installed:"; ls -d /Applications/Xcode*.app; exit 1
-          fi
-          sudo xcode-select -s "$XCODE"
-          xcodebuild -version
+        run: scripts/select_xcode.sh
 
       - name: Design tokens are up to date
         run: python3 scripts/generate_design_tokens.py --check
@@ -58,25 +50,39 @@ jobs:
 
       - name: Pick and boot an iOS Simulator
         timeout-minutes: 8
-        run: |
-          set -euo pipefail
-          # First available iPhone simulator on an iOS 27 runtime.
-          UDID=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          devices = json.load(sys.stdin)["devices"]
-          ids = [d["udid"] for runtime, ds in sorted(devices.items()) if "iOS-27" in runtime for d in ds if d["name"].startswith("iPhone")]
-          print(ids[0] if ids else "")')
-          if [ -z "$UDID" ]; then
-            echo "::error::No iOS 27 iPhone simulator on this runner."; xcrun simctl list devices available; exit 1
-          fi
-          echo "UDID=$UDID" >> "$GITHUB_ENV"
-          xcrun simctl list devices | grep "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
+        run: scripts/boot_simulator.sh
 
       - name: App tests
-        timeout-minutes: 14
-        run: scripts/test_on_simulator.sh "$UDID" CookFlowTests 6
+        timeout-minutes: 19
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowTests 8
 
-      - name: UI tests
+  # One job per UI test, side by side: GitHub's simulators take several minutes for each,
+  # and together they ran past the time limit.
+  ui-tests:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [MainFlowUITests, PlanToCookUITests, LanguageUITests]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode 27
+        run: scripts/select_xcode.sh
+
+      # Before booting: a simulator starting up takes most of the machine, and this
+      # build once went past 18 minutes next to one.
+      - name: Build app and tests
+        timeout-minutes: 18
+        run: |
+          xcodebuild build-for-testing -quiet -project CookFlow.xcodeproj -scheme CookFlow \
+            -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+
+      - name: Pick and boot an iOS Simulator
+        timeout-minutes: 8
+        run: scripts/boot_simulator.sh
+
+      - name: UI test
         timeout-minutes: 32
-        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests 15
+        run: scripts/test_on_simulator.sh "$UDID" "CookFlowUITests/${{ matrix.test }}" 15
