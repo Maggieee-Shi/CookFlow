@@ -92,7 +92,7 @@ What was found: asked in the simulator, Siri searched the web for "What's next i
 - Phrases in an `AppShortcuts` string catalog, which Apple advises and other languages need.
 - A link from the voice sheet to CookFlow's shortcuts, where Siri can be switched on for the app.
 
-Only an iPhone can confirm this. Until it does, in-app listening is the way to cook hands-free.
+Confirmed on an iPhone on Dec 22: "Hey Siri, finish this step in CookFlow" works. Still to try: the other phrases, the locked phone, and other languages.
 
 ## 8.2 A warmer voice
 
