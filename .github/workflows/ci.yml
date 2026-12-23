@@ -49,22 +49,18 @@ jobs:
             -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 
       - name: Pick and boot an iOS Simulator
-        timeout-minutes: 8
+        timeout-minutes: 20
         run: scripts/boot_simulator.sh
 
       - name: App tests
         timeout-minutes: 19
         run: scripts/test_on_simulator.sh "$UDID" CookFlowTests 8
 
-  # One job per UI test, side by side: GitHub's simulators take several minutes for each,
-  # and together they ran past the time limit.
+  # Two jobs, not one per test: GitHub doesn't always have more Macs free. Each UI test is
+  # its own step, so each has its own time limit and one failing doesn't hide the others.
   ui-tests:
     runs-on: xcode-27
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        test: [MainFlowUITests, PlanToCookUITests, LanguageUITests]
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v5
 
@@ -80,9 +76,20 @@ jobs:
             -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 
       - name: Pick and boot an iOS Simulator
-        timeout-minutes: 8
+        timeout-minutes: 20
         run: scripts/boot_simulator.sh
 
-      - name: UI test
-        timeout-minutes: 32
-        run: scripts/test_on_simulator.sh "$UDID" "CookFlowUITests/${{ matrix.test }}" 15
+      - name: "UI test: Main flow"
+        if: ${{ !cancelled() && env.UDID != '' }}
+        timeout-minutes: 24
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/MainFlowUITests 10
+
+      - name: "UI test: Plan to cook"
+        if: ${{ !cancelled() && env.UDID != '' }}
+        timeout-minutes: 24
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/PlanToCookUITests 10
+
+      - name: "UI test: Another language"
+        if: ${{ !cancelled() && env.UDID != '' }}
+        timeout-minutes: 24
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/LanguageUITests 10
