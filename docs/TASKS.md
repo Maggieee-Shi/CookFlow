@@ -167,6 +167,30 @@ Plan and findings: `docs/IMPROVEMENTS.md`, Round 2.
   - Acceptance: screens, permission questions, Live Activity, voice commands and spoken replies in English, Chinese (Simplified and Traditional), Japanese, Korean, Vietnamese, Spanish, French, German, Italian and Portuguese; every text has every language.
   - Code done Dec 22: texts, also those from packages, are in `App/Localizable.xcstrings`; commands in `VoiceVocabulary`. `LanguageTests` checks that nothing is missing and that the app understands the commands its screens suggest; `LanguageUITests` cooks in German, and in others with `TEST_RUNNER_LANGUAGES="ja,ko"`. Left: native speakers read the translations before the App Store release, and try listening in their language. Known limit: grocery aisles, merging of units and the reader used without Apple Intelligence only know English words.
 
+## Improvements, round 3 (from Dec 28)
+
+Plan, findings and results: `docs/IMPROVEMENTS.md`, Round 3.
+
+- [x] **9.1 Cook first** — Figma: [Cook (start)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=70-1114)
+  - Acceptance: tabs are Cook, Plan, Recipes, Diary; Cook opens first, with a box to type, say or paste a link; tonight's dishes stay under it.
+  - Done Dec 28.
+
+- [x] **9.2 Find a recipe in any language** — Figma: [DishSearch](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=70-1283) · [RecipeWeb](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=70-1349) · [RecipeCheck](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=70-1373)
+  - Acceptance: a dish named in any of the 11 languages is looked up in saved recipes, then CookFlow recipes, then the web, then AI if asked; "Does this look right?" comes before anything is saved; adding it puts its ingredients in Plan.
+  - Done Dec 28. `FindDishUITests` does it in English, and in Chinese with dark mode and large text. Not drawn in Figma: the loading bar and "Couldn't open the page". Left: speaking a dish on an iPhone.
+
+- [x] **9.3 Links keep the author's recipe**
+  - Acceptance: a pasted or opened page keeps its ingredients and steps as written, with its site's name and a link back.
+  - Done Dec 28. Checked on one real page; other sites may lay out ingredients differently.
+
+- [x] **9.4 Steps that teach** — Figma: [Cook (tonight, do ahead)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=70-1196)
+  - Acceptance: steps have "Done when" and "Why" where it matters; overnight work is kept out of tonight's timeline, with a start time, a reminder and a quicker version; "why?" works in hands-free.
+  - Done Dec 28. Left: cook the crying tiger once, and see AI results in IMPROVEMENTS.md.
+
+- [x] **9.5 Swap an ingredient** — Figma: [Sheet/Swap](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=70-1457)
+  - Acceptance: every ingredient can be swapped in the recipe and on the shopping list, for this meal or always; amounts, allergens and steps follow.
+  - Done Dec 28.
+
 ## M6 — TestFlight and App Store (Jan 3 – 10)
 
 - [ ] **6.1 TestFlight build** (Jan 3)

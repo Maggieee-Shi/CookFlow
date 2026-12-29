@@ -150,6 +150,8 @@ Six SwiftData models, all synced through the user's private CloudKit database. S
 
 `ScheduledStep` (not stored separately) = step, start, end, equipment unit assigned. Generated recipes are stored as normal recipes once saved, so the model's output is never trusted unedited.
 
+**Added Dec 28 (round 3, approved):** `Recipe.sourceURL`, `sourceName`, `searchNames`; `Step.doneWhen`, `why`, `isAhead`, `quickText`, `quickMinutes`; `Ingredient.swaps`, `replacement`; `CookSession.swaps`, `aheadChoices`.
+
 Implementation notes (task 2.1):
 - CloudKit doesn't keep array order, so `Ingredient` and `Step` carry an `order` field; `Recipe` and `Step` carry a stable `id: UUID`, which the scheduler uses as dish and step id.
 - `Ingredient.category` is an `AisleSection` (produce, meat, dairy, pantry, frozen, other), shared through CookFlowCore.
@@ -234,6 +236,9 @@ public protocol RecipeGenerating {
     var isAvailable: Bool { get }   // Apple Intelligence check
     func recipe(from image: CGImage?, note: String?) async throws -> RecipeDraft
     func recipe(fromText text: String) async throws -> RecipeDraft
+    // Added Dec 28: an author's recipe kept in their words, and something to use instead.
+    func recipe(from source: SourceRecipe) async throws -> RecipeDraft
+    func swap(for ingredient: IngredientDraft, in dish: String) async throws -> IngredientSwap?
 }
 ```
 
@@ -381,5 +386,6 @@ Week 1 runs two tracks: Maggie designs every screen in Figma while Claude Code b
 | Design process | All screens designed in Figma first; Claude Code reads frames through Figma's MCP server; hand-off = this doc + CLAUDE.md + TASKS.md |
 | Groceries | v1 sends a merged, pantry-filtered list to Apple Reminders or the share sheet. Store carts come later through Instacart (if it reopens) or Amazon, decided after v1. Walmart is not used. No server in v1. |
 | Visual style (Nov 29) | "Cartoon kitchen": warm cream background, tomato-red actions, chunky brown outlines with hard sticker shadows, SF Pro Rounded headings, and an emoji sticker for every ingredient and dish (picked by the on-device model when it drafts a recipe). Light and dark modes. Each screen shows only what the current step needs. Designs: [Figma](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF). |
+| Start of the app (Dec 28) | Tabs are Cook, Plan, Recipes, Diary. Cook asks "What do you want to cook today?" and looks in saved recipes, CookFlow's own recipes, the web (a page opened in the app), then AI if asked. See `IMPROVEMENTS.md`, Round 3. |
 
 No open questions remain.

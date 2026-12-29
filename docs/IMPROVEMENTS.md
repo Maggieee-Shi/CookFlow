@@ -115,3 +115,118 @@ Hindi, Thai and Indonesian are left out for now: Apple's on-device model can't w
 - Voice commands, spoken replies, Siri phrases, screens and new recipes use that language.
 - A recipe keeps the language it was written in, and each sentence is read by a voice for its own language.
 - Translations are written by Claude; a native speaker should read them before the App Store release.
+
+# Round 3 (from Dec 28): start with "What do you want to cook?"
+
+Status: agreed Dec 28, including the tab order, the search page inside the app, the starter recipes and the new saved fields. Built Dec 28; results are at the end of this round.
+
+## What was found
+
+- The on-device model is told to "write each step as one short sentence", in the instructions and again in the step's own description. That is why steps are thin.
+- Pasted links go through the same rewrite, so a detailed recipe loses its detail on the way in.
+- A step can last 10 hours at most in the editor, and 8 from the model. An overnight step would sit in tonight's timeline and push dinner to tomorrow.
+- Library search only matches the words a recipe was saved with, so 鸡肉炒饭 does not find "Chicken fried rice".
+
+## The app after this round
+
+Tabs: **Cook, Plan, Recipes, Diary**. The app opens on Cook, except when a meal is already being cooked.
+
+| Tab | Job |
+|---|---|
+| Cook | "What do you want to cook today?" box, then tonight's dishes, when to eat, Start cooking |
+| Plan | What to buy for the chosen dishes |
+| Recipes | Every saved recipe |
+| Diary | Past meals |
+
+## 9.1 Cook first
+
+- New tab order. Large box at the top of Cook: type, tap the microphone, or paste a link.
+- Tonight's dishes, When to eat and Start cooking stay on the tab, under the box.
+
+## 9.2 Find a recipe, in any of the 11 languages
+
+Looks in this order, and stops at the first that has the dish:
+
+1. **My recipes.**
+2. **CookFlow recipes**: a starter set that ships in the app, about 20 dishes to begin with, in all 11 languages. Works offline.
+3. **The web**: a search page opens inside the app for the dish, in the cook's language. They open a page they like and tap "Use this recipe".
+4. **AI draft**: only if they ask for it. Labelled "AI draft, not from a tested recipe".
+
+- Each recipe keeps other names for search, so Chinese finds a recipe saved in English and the other way round.
+- "Does this look right?" shows the source, ingredients and steps, with Add to tonight, Edit, and Find another. Nothing is saved before that.
+- Adding a dish saves it to Recipes and puts its ingredients in Plan.
+
+The app cannot show a ready-made list of web results: that needs a paid search service with a secret key, and so a server. Recipe services were also looked at; the ones whose terms were found mostly forbid storing recipes.
+
+## 9.3 Links keep the author's recipe
+
+- The author's ingredients and steps are kept as written. The model only adds what the timeline needs: minutes, hands-on time, equipment, order.
+- Recipe pages are read from the page the cook has open, so sites that refuse automatic downloads can still work.
+- The recipe shows its site and a link back. The copy stays in the cook's own library; sharing sends the card and the link, not the author's steps.
+- Videos and posts with no written recipe: say so, and offer to paste the caption.
+
+## 9.4 Steps that teach
+
+Every step has: what to do, with amounts and heat; **Done when** (what to see, hear or measure); and, where it matters, **Why** (the mistake it prevents).
+
+- AI drafts are written in two passes: ingredients and method first, then a check for missing work such as drying, salting, marinating, preheating, resting and slicing. The check adds or flags; it does not remove what the menu or the cook's note said.
+- **Do ahead** steps (overnight salting, soaking, marinating) are kept out of tonight's timeline. Choosing a time to eat says when they must start, offers a reminder, and offers the quicker version if the recipe has one.
+- Cooking mode reads the step; "why?" reads the reason.
+
+Crying tiger, as the first test:
+
+1. Night before: pat dry, salt, leave uncovered in the fridge. Why: a wet surface steams and will not brown. Quicker version: salt 45 minutes ahead, then pat dry.
+2. Marinate briefly (30 to 60 minutes) in garlic, pepper, palm sugar, seasoning sauce and oyster sauce.
+3. Wipe off the marinade and pat dry again. Why: wet marinade steams, and its sugar burns.
+4. Very hot pan or grill, about 3 minutes a side depending on thickness.
+5. Rest 5 minutes, then slice thinly against the grain.
+6. Dipping sauce: fish sauce, lime or tamarind, sugar, chilli, toasted rice powder.
+
+Steps 2, 4 and 5 follow a published recipe. The overnight drying comes from Maggie and general steak technique, not from the crying tiger recipe that was read, so it needs a real cook.
+
+## 9.5 Swap an ingredient
+
+- **Swap** on every ingredient, in the recipe and on the shopping list.
+- Shows two or three choices with the amount and what changes in taste, plus "type your own" and "leave it out" where that works.
+- Checked swaps ship in the app for common ingredients. For anything else the model suggests, labelled as AI.
+- For this meal only, unless the cook chooses "Always for this recipe".
+- Ingredients, shopping list and allergens change. Steps that use it say "Use lime and brown sugar instead of tamarind".
+
+| Missing | Use instead | What changes |
+|---|---|---|
+| 1 tbsp tamarind paste | ½ tbsp lime juice + ½ tbsp brown sugar | Sharper, less fruity |
+| 1 tbsp oyster sauce | ½ tbsp hoisin + ½ tbsp soy sauce | Sweeter |
+| 1 tbsp oyster sauce | 1 tbsp soy sauce + ¼ tbsp sugar | Thinner and saltier; start with less |
+
+## New saved fields
+
+| Model | Fields |
+|---|---|
+| `Recipe` | `sourceURL`, `sourceName`, `searchNames` |
+| `Step` | `doneWhen`, `why`, `isAhead`, `quickText`, `quickMinutes` |
+| `Ingredient` | `swaps` (choices), `replacement` ("Always for this recipe") |
+| `CookSession` | `swaps` (this meal only), `aheadChoices` |
+
+All are additions, so they work whether or not the iCloud setup was already deployed. Deploy after this round is built.
+
+## Order
+
+1. 9.4 Steps that teach, tested on crying tiger and nine other dishes
+2. 9.3 Links
+3. 9.1 Cook first, and 9.2 finding a recipe
+4. 9.5 Swaps
+5. Starter recipes, then translations, then a new TestFlight build
+
+Each part: Figma frame, tests, code, check in the simulator.
+
+## If the on-device model is not good enough
+
+Apple offers a larger model on its own servers: four to eight times the reading space, no fee for apps under 2 million first downloads. It needs Apple's approval, has a daily limit per person, and sends the recipe text to Apple. That changes "on-device only", so it is Maggie's decision, after seeing the ten test dishes.
+
+## What was built, and how good it is
+
+- **Starter recipes** are in `App/Starters/` as text files, one set of steps per language. They were written from general cooking knowledge and have not been cooked or read by native speakers.
+- **Links:** checked on a real page (a chicken tikka masala), from the search page and pasted. The first try showed amounts like "Lbs. (700 grams) chicken" and put an 8-hour marinade in tonight's time; the line-by-line reader now handles spelled-out units, ranges, brackets and chilling. It still knows English best.
+- **AI drafts, ten dishes tried on the on-device model:** steps are fuller, but real mistakes remain. In the last three: couscous that was never cooked, a sauce liquid missing from the ingredients, and a Korean beef bowl treated as a steak to dry overnight. So AI is offered last, only when asked for, and is labelled "Written by AI, not tested". Whether to use Apple's larger model is still Maggie's decision.
+- `RecipeGenerating` gained `recipe(from: SourceRecipe)` and `swap(for:in:)`.
+- A recipe that lists several ways to cook the same thing (grill, or skillet, or air fryer) keeps them all as steps, so its time comes out too long. The cook has to delete the ones they don't use.
