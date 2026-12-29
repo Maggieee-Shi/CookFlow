@@ -57,14 +57,24 @@ final class RecipeCheckModel {
     func undo(at index: Int) { choices[index] = nil }
 
     /// Saves the recipe if it's new and puts it in tonight's plan, with this meal's swaps.
-    func addToTonight(sessions: [CookSession], context: ModelContext, now: Date = Date()) throws -> RecipeDetailViewModel.AddResult {
-        let tonight = Tonight.editablePlan(in: sessions, now: now)
+    /// While a meal is cooking it needs `midCook`, the cook's answer.
+    func addToTonight(sessions: [CookSession], midCook: MidCookChoice? = nil, context: ModelContext, now: Date = Date()) throws -> RecipeDetailViewModel.AddResult {
+        let cooking = MidCook.session(in: sessions, now: now)
+        if cooking != nil, midCook == nil { return .alreadyCooking }
+        let tonight = midCook == .join ? cooking ?? Tonight.editablePlan(in: sessions, now: now) : Tonight.editablePlan(in: sessions, now: now)
         let isPlanned = existing.map { recipe in (tonight?.recipes ?? []).contains { $0.id == recipe.id } } ?? false
         // Checked first, so a full plan doesn't leave an unasked-for recipe behind.
         if !isPlanned, (tonight?.recipes ?? []).count >= RecipeDetailViewModel.maxDishesTonight { return .full }
         let recipe = try save(in: context)
-        let result = try RecipeDetailViewModel(recipe: recipe).addToTonight(sessions: sessions, context: context, now: now)
-        let session = recipe.cookSessions?.filter { $0.status == .planned }.max { $0.createdAt < $1.createdAt }
+        let result: RecipeDetailViewModel.AddResult
+        do {
+            result = try RecipeDetailViewModel(recipe: recipe).addToTonight(sessions: sessions, midCook: midCook, context: context, now: now)
+        } catch {
+            // It couldn't be cooked, so don't leave an unasked-for recipe behind.
+            if existing == nil { context.delete(recipe); try? context.save() }
+            throw error
+        }
+        let session = Tonight.session(in: recipe.cookSessions ?? [], now: now)
         for (index, ingredient) in recipe.orderedIngredients.enumerated() {
             let choice = choices[index]
             if choice != nil || MealSwaps.current(for: ingredient, in: recipe, session: session) != nil {

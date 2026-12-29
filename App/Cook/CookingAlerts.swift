@@ -91,6 +91,14 @@ protocol CookingAlerts: Sendable {
     func end(sessionID: UUID) async
 }
 
+extension CookingAlerts {
+    /// Ends what meals that were just stopped still show outside the app.
+    func end(_ stopped: [UUID]) {
+        guard !stopped.isEmpty else { return }
+        Task { for id in stopped { await end(sessionID: id) } }
+    }
+}
+
 extension EnvironmentValues {
     @Entry var cookingAlerts: any CookingAlerts = LiveCookingAlerts()
 }

@@ -35,14 +35,18 @@ enum AheadPlan {
             let steps = recipe.aheadSteps
             guard !steps.isEmpty, steps.contains(where: { decisions[$0.id] == nil }) else { return nil }
             let minutes = steps.map(\.durationMin).reduce(0, +)
-            let canBeQuick = steps.allSatisfy { !$0.quickText.isEmpty || $0.durationMin < longWait } && steps.contains { !$0.quickText.isEmpty }
             return AheadTask(
                 id: recipe.id, dish: recipe.title, emoji: recipe.emoji, stepIDs: steps.map(\.id), texts: steps.map(\.text), minutes: minutes,
-                quickMinutes: canBeQuick ? steps.map { $0.quickText.isEmpty ? $0.durationMin : $0.quickMinutes }.reduce(0, +) : nil,
+                quickMinutes: canBeQuick(steps.map { StepDraft($0) }) ? steps.map { $0.quickText.isEmpty ? $0.durationMin : $0.quickMinutes }.reduce(0, +) : nil,
                 startBy: start.addingTimeInterval(TimeInterval(-minutes * 60))
             )
         }
         .sorted { $0.startBy < $1.startBy }
+    }
+
+    /// Whether these ahead steps can all be done on the day instead.
+    static func canBeQuick(_ steps: [StepDraft]) -> Bool {
+        steps.allSatisfy { !$0.quickText.isEmpty || $0.durationMin < longWait } && steps.contains { !$0.quickText.isEmpty }
     }
 
     /// Dishes whose ahead steps are decided, to show and to change.

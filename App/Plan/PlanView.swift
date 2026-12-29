@@ -87,7 +87,7 @@ struct PlanView: View {
             .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
             .safeAreaInset(edge: .bottom) {
                 if !dishes.isEmpty {
-                    SendListBar(items: list.toBuy, providers: GrocerySendViewModel.buttonProviders(providers), sender: sender, onNext: onNext)
+                    SendListBar(items: list.toBuy, providers: GrocerySendViewModel.buttonProviders(providers), sender: sender, onNext: onNext, isCooking: session?.status == .cooking)
                 }
             }
             .onChange(of: list.toBuy) { sender.clear() }

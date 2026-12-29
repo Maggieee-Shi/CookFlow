@@ -24,7 +24,11 @@ final class RecipeDetailViewModel {
         var isAhead = false
     }
 
-    enum AddResult: Equatable { case added, alreadyAdded, full }
+    enum AddResult: Equatable {
+        case added, alreadyAdded, full
+        /// A meal is cooking and nothing changed yet: ask what to do with this dish.
+        case alreadyCooking
+    }
 
     /// A meal plan holds at most this many dishes (spec: 2–4 dishes).
     static let maxDishesTonight = 4
@@ -122,11 +126,21 @@ final class RecipeDetailViewModel {
     }
 
     /// Adds this recipe, at the chosen servings, to tonight's plan, starting a plan if
-    /// there is none.
+    /// there is none. While a meal is cooking it needs `midCook`, the cook's answer.
     @discardableResult
-    func addToTonight(sessions: [CookSession], context: ModelContext, now: Date = Date()) throws -> AddResult {
+    func addToTonight(sessions: [CookSession], midCook: MidCookChoice? = nil, context: ModelContext, now: Date = Date()) throws -> AddResult {
         let session: CookSession
-        if let existing = Tonight.editablePlan(in: sessions, now: now) {
+        if let cooking = MidCook.session(in: sessions, now: now), midCook != .startNew {
+            guard midCook == .join else { return .alreadyCooking }
+            let dishes = cooking.recipes ?? []
+            if dishes.contains(where: { $0.id == recipe.id }) { return .alreadyAdded }
+            guard dishes.count < Self.maxDishesTonight else { return .full }
+            try MidCook.join(recipe, servings: servings, to: cooking, context: context, now: now)
+            try takeSwaps(to: cooking, context: context)
+            return .added
+        }
+        if midCook == .startNew { try MidCook.stop(sessions, context: context) }
+        if midCook != .startNew, let existing = Tonight.editablePlan(in: sessions, now: now) {
             session = existing
         } else {
             session = CookSession(targetServeAt: nil, createdAt: now)
@@ -138,13 +152,17 @@ final class RecipeDetailViewModel {
         recipes.append(recipe)
         session.recipes = recipes
         session.setServings(servings, for: recipe)
+        try takeSwaps(to: session, context: context)
+        return .added
+    }
+
+    private func takeSwaps(to session: CookSession, context: ModelContext) throws {
         for ingredient in recipe.orderedIngredients {
             guard let swap = pendingSwaps[MealSwaps.key(ingredient)] else { continue }
             MealSwaps.set(swap, for: ingredient, in: recipe, session: session, context: context)
         }
         pendingSwaps = [:]
         try context.save()
-        return .added
     }
 }
 

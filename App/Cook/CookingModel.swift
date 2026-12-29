@@ -142,11 +142,11 @@ final class CookingViewModel {
         pauseStore.save(CookingPause(pausedAt: pausedAt, pausedSeconds: pausedSeconds), for: session.id)
     }
 
-    /// Starts the first step if nothing has started yet.
+    /// Starts the first step if nothing has started yet, or the next one if a dish was
+    /// added when every other step had already started.
     func begin(_ session: CookSession, context: ModelContext, now: Date = Date()) {
-        guard session.progress.allSatisfy({ $0.startedAt == nil }) else { return }
         let snapshot = CookingSnapshot(session: session, now: now)
-        guard let first = snapshot.upNext.first else { return }
+        guard snapshot.current == nil, let first = snapshot.upNext.first else { return }
         session.status = .cooking
         session.markStarted(first.id, at: now)
         // Starting later (or earlier) than planned moves the rest of the meal with it.
@@ -282,6 +282,15 @@ final class CookingViewModel {
         return serveAt
     }
 
+    /// Ends the meal before it's done: its timers stop and it stays out of the diary.
+    func stop(_ session: CookSession, context: ModelContext, now: Date = Date()) {
+        undo = nil
+        pausedAt = nil
+        pausedSeconds = 0
+        _ = try? MidCook.stop([session], context: context, pauseStore: pauseStore)
+        syncOutside(session, now: now)
+    }
+
     /// Marks the session finished once every step is done and nothing is running.
     func finishIfDone(_ session: CookSession, now: Date = Date()) {
         if CookingSnapshot(session: session, now: now).isFinished, session.status == .cooking {
@@ -321,7 +330,7 @@ final class CookingViewModel {
             lastOutside = outside
             hasEndedOutside = false
             enqueue { await alerts.show(outside, sessionID: sessionID) }
-        } else if !hasEndedOutside, lastOutside != nil || session.status == .finished {
+        } else if !hasEndedOutside, lastOutside != nil || session.status != .cooking {
             lastOutside = nil
             hasEndedOutside = true
             enqueue { await alerts.end(sessionID: sessionID) }

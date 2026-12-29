@@ -211,6 +211,10 @@ From trying round 3. Plan and results: `docs/IMPROVEMENTS.md`, Round 4.
   - Acceptance: the app ships in English and Simplified Chinese; Chinese recipes come from mainland sites, never from .tw or .hk pages; two dishes joined by 和 are told apart even when they end in an ingredient (麻婆豆腐和西红柿炒鸡蛋).
   - Done Dec 28. Checked live: Douguo found both dishes of three sentences, in 14 to 28 seconds. Left: try it on an iPhone.
 
+- [x] **10.6 Change your mind while cooking** — Figma: [Cook (cooking now)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=75-1529) · [CookingMode (stop)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=75-1646) · [CookingMode (stop?)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=75-1698) · [RecipeCheck (already cooking)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=75-1758)
+  - Acceptance: while a meal cooks, Cook shows its current step and real timeline; it can be stopped from Cook and from cooking mode; adding another dish asks whether to add it to this meal, which re-plans the steps left, or to stop and start new; there is never more than one meal cooking.
+  - Done Dec 28. Left: try it on an iPhone, with the lock screen.
+
 - [ ] **10.4 A more natural voice**
   - Done Dec 28: the pitch change is gone, and the voice sheet says how to get a Premium voice while only basic ones are installed. Left: Maggie decides whether to add a voice model to the app (IMPROVEMENTS.md, Round 4).
 
@@ -222,6 +226,7 @@ From trying round 3. Plan and results: `docs/IMPROVEMENTS.md`, Round 4.
 
 - [x] **6.2 UI test for main flow**
   - Acceptance: XCUITest capture (text) → save → plan → first cooking step passes in CI.
+  - Changed Dec 28: simulator tests no longer run on every push. They ran out of time on GitHub, whose Xcode 27 machines the simulator overloads (https://github.com/actions/runner-images/issues/15553). Every push still checks the design tokens, the package tests and both builds. The app and UI tests run on a Mac before each push, or by hand on GitHub with the "Simulator tests" workflow.
   - Done Dec 1: new `CookFlowUITests` target (folder `UITests/`) in the CookFlow scheme, so CI runs it with the other tests. `MainFlowUITests` starts on an empty library, pastes a two-step recipe, reads it, checks the title, saves, adds it to tonight on the Plan tab, taps Start cooking on the Cook tab (allowing notifications if asked) and checks cooking mode shows step 1 of 2. The test launches the app with the DEBUG-only `-uiTesting` argument: an in-memory store with no sample recipes and Apple Intelligence treated as off, so the pasted text goes through the line-by-line reader and the result is the same on every simulator. The on-device model path is not part of this test. Takes about 1.5–2 minutes on the simulator.
 
 - [ ] **6.3 Fix tester feedback**

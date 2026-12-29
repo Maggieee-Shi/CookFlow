@@ -4,7 +4,7 @@ import SwiftData
 import SwiftUI
 
 /// The Cook tab: what to cook today, then when to eat and every dish's steps on one
-/// timeline. Figma: Screen/Cook (start), Screen/Cook (tonight, do ahead), Screen/Timeline. (Named to avoid clashing with SwiftUI's TimelineView.)
+/// timeline, or the meal that is cooking. Figma: Screen/Cook (start), Screen/Cook (tonight, do ahead), Screen/Cook (cooking now), Screen/Timeline. (Named to avoid clashing with SwiftUI's TimelineView.)
 struct TonightTimelineView: View {
     /// Opens the Plan tab, once a dish is added there.
     var onAdded: () -> Void = {}
@@ -21,9 +21,15 @@ struct TonightTimelineView: View {
     @State private var now = Date()
     @State private var cookingSession: CookSession?
     @State private var isAskingAhead = false
+    @State private var isAskingStop = false
+    /// The rest of the dishes asked for join the meal that is cooking, like the first.
+    @State private var joinsCooking = false
+    @Environment(\.cookingAlerts) private var cookingAlerts
     /// Typed in the other language: asked about before searching.
     @State private var askedInOther: String?
     @Environment(LanguageSetting.self) private var language
+
+    private static let top = "top"
 
     private enum Route: Hashable { case find(DishRequest), check(RecipeToCheck) }
 
@@ -36,48 +42,59 @@ struct TonightTimelineView: View {
         let session = PlanViewModel.tonight(in: sessions)
         let dishes = PlanViewModel.dishes(of: session)
         NavigationStack(path: $path) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
-                    HStack {
-                        Text("Cook")
-                            .tokenFont(.largeTitle)
-                            .foregroundStyle(DesignTokens.Color.textPrimary)
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer()
-                        Button { language.use(language.current.other) } label: {
-                            Text(verbatim: language.current.isChinese ? "English" : "中文")
-                                .tokenFont(.subheadline)
-                                .foregroundStyle(DesignTokens.Color.accentPrimary)
-                                .padding(.horizontal, DesignTokens.Spacing.md)
-                                .padding(.vertical, DesignTokens.Spacing.xs)
-                                .background(DesignTokens.Color.accentSoft, in: Capsule())
-                                .frame(minHeight: 44)
+            ScrollViewReader { reader in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
+                        HStack {
+                            Text("Cook")
+                                .tokenFont(.largeTitle)
+                                .foregroundStyle(DesignTokens.Color.textPrimary)
+                                .accessibilityAddTraits(.isHeader)
+                            Spacer()
+                            Button { language.use(language.current.other) } label: {
+                                Text(verbatim: language.current.isChinese ? "English" : "中文")
+                                    .tokenFont(.subheadline)
+                                    .foregroundStyle(DesignTokens.Color.accentPrimary)
+                                    .padding(.horizontal, DesignTokens.Spacing.md)
+                                    .padding(.vertical, DesignTokens.Spacing.xs)
+                                    .background(DesignTokens.Color.accentSoft, in: Capsule())
+                                    .frame(minHeight: 44)
+                            }
+                            .accessibilityLabel(Text(verbatim: language.current.isChinese ? "Switch to English" : "切换到中文"))
+                            .accessibilityIdentifier("language")
+                            Button("Kitchen", systemImage: "slider.horizontal.3") { isEditingKitchen = true }
+                                .labelStyle(.iconOnly)
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(DesignTokens.Color.textPrimary)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .accessibilityLabel("Kitchen equipment")
                         }
-                        .accessibilityLabel(Text(verbatim: language.current.isChinese ? "Switch to English" : "切换到中文"))
-                        .accessibilityIdentifier("language")
-                        Button("Kitchen", systemImage: "slider.horizontal.3") { isEditingKitchen = true }
-                            .labelStyle(.iconOnly)
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(DesignTokens.Color.textPrimary)
-                            .frame(minWidth: 44, minHeight: 44)
-                            .accessibilityLabel("Kitchen equipment")
+                        if let session, !dishes.isEmpty, session.status == .cooking {
+                            cookingNow(session)
+                        }
+                        DishBox(isPlanned: !dishes.isEmpty) { ask($0) } onLink: { open($0) }
+                        if let session, !dishes.isEmpty, session.status == .cooking {
+                            if let preview = TimelinePlanner.cooking(session) { TimelineChart(preview: preview) }
+                        } else if let session, !dishes.isEmpty {
+                            Text("Tonight")
+                                .tokenFont(.title2)
+                                .foregroundStyle(DesignTokens.Color.textPrimary)
+                                .accessibilityAddTraits(.isHeader)
+                            content(session: session, dishes: dishes)
+                        } else {
+                            start
+                        }
                     }
-                    DishBox(isPlanned: !dishes.isEmpty && session?.status == .planned) { ask($0) } onLink: { open($0) }
-                    if let session, !dishes.isEmpty {
-                        Text("Tonight")
-                            .tokenFont(.title2)
-                            .foregroundStyle(DesignTokens.Color.textPrimary)
-                            .accessibilityAddTraits(.isHeader)
-                        content(session: session, dishes: dishes)
-                    } else {
-                        start
-                    }
+                    .padding(.horizontal, DesignTokens.Spacing.lg)
+                    .padding(.top, DesignTokens.Spacing.sm)
+                    .padding(.bottom, 120)
+                    .id(Self.top)
                 }
-                .padding(.horizontal, DesignTokens.Spacing.lg)
-                .padding(.top, DesignTokens.Spacing.sm)
-                .padding(.bottom, 120)
+                // Starting, stopping or adding to a meal changes the top of the screen. (Not
+                // `scrollPosition`: it moves as the keyboard opens, which closes it again.)
+                .onChange(of: [session?.id.uuidString, session?.statusRaw, "\(dishes.count)"]) { reader.scrollTo(Self.top, anchor: .top) }
+                .scrollDismissesKeyboard(.immediately)
             }
-            .scrollDismissesKeyboard(.immediately)
             .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { route in
@@ -86,6 +103,11 @@ struct TonightTimelineView: View {
                     FindDishesView(request, hunt: DishHunt(generator: generator)) { check($0) }.id(request)
                 case .check(let item): check(item)
                 }
+            }
+            .onChange(of: cookingSession == nil) { now = Date() }
+            .onChange(of: path.isEmpty) { _, isEmpty in if isEmpty { joinsCooking = false } }
+            .stopCookingQuestion($isAskingStop) {
+                if let stopped = try? MidCook.stop(sessions, context: context) { cookingAlerts.end(stopped) }
             }
             .sheet(isPresented: $isEditingKitchen) { KitchenSheet() }
             .fullScreenCover(item: $cookingSession) { CookingModeView(session: $0) }
@@ -168,10 +190,12 @@ struct TonightTimelineView: View {
     }
 
     private func check(_ item: RecipeToCheck) -> some View {
-        RecipeCheckView(item, recipes: recipes) {
+        RecipeCheckView(item, recipes: recipes, joinsCooking: joinsCooking) { choice in
+            joinsCooking = choice == .join
             if item.waiting.isEmpty {
                 path = []
-                onAdded()
+                // Added to a meal on the stove: stay here, with its new timeline.
+                if choice != .join { onAdded() }
             } else { check(item.waiting) }
         } onFindAnother: {
             let dish = item.query.isEmpty ? item.draft.title : item.query
@@ -195,21 +219,30 @@ struct TonightTimelineView: View {
     }
 
     @ViewBuilder
+    private func cookingNow(_ session: CookSession) -> some View {
+        Text("Cooking now")
+            .tokenFont(.title2)
+            .foregroundStyle(DesignTokens.Color.textPrimary)
+            .accessibilityAddTraits(.isHeader)
+        let original = CookingReplanner().originalServeAt(session, kitchen: KitchenSetup.kitchen(from: equipment))
+        CookingNowCard(snapshot: CookingSnapshot(session: session, now: now, originalServeAt: original)) {
+            cookingSession = session
+        } onStop: { isAskingStop = true }
+    }
+
+    @ViewBuilder
     private func content(session: CookSession, dishes: [Recipe]) -> some View {
-        let isCooking = session.status == .cooking
         let result = Result { () throws(TimelineProblem) -> TimelinePreview in
             try TimelinePlanner.preview(recipes: dishes, kitchen: KitchenSetup.kitchen(from: equipment), serveAt: session.targetServeAt, now: now, ahead: session.aheadDecisions)
         }
         switch result {
         case .success(let preview):
-            let undecided = isCooking ? [] : AheadPlan.undecided(in: dishes, decisions: session.aheadDecisions, cookingStartsAt: preview.startAt)
-            if !isCooking {
-                ForEach(undecided) { DoAheadCard(task: $0, session: session, now: now, model: model) }
-                ForEach(AheadPlan.decided(in: dishes, decisions: session.aheadDecisions), id: \.recipe.id) {
-                    AheadDecidedRow(recipe: $0.recipe, decision: $0.decision, session: session, model: model)
-                }
-                WhenToEatCard(session: session, preview: preview, now: now, model: model)
+            let undecided = AheadPlan.undecided(in: dishes, decisions: session.aheadDecisions, cookingStartsAt: preview.startAt)
+            ForEach(undecided) { DoAheadCard(task: $0, session: session, now: now, model: model) }
+            ForEach(AheadPlan.decided(in: dishes, decisions: session.aheadDecisions), id: \.recipe.id) {
+                AheadDecidedRow(recipe: $0.recipe, decision: $0.decision, session: session, model: model)
             }
+            WhenToEatCard(session: session, preview: preview, now: now, model: model)
             Text(summary(preview))
                 .tokenFont(.footnote)
                 .foregroundStyle(DesignTokens.Color.textSecondary)
@@ -217,7 +250,7 @@ struct TonightTimelineView: View {
             Button {
                 if undecided.isEmpty { start(session, preview: preview) } else { isAskingAhead = true }
             } label: {
-                Text(isCooking ? "Back to cooking" : preview.startsLater(than: now) ? "Start cooking early" : "Start cooking now")
+                Text(preview.startsLater(than: now) ? "Start cooking early" : "Start cooking now")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(StickerButtonStyle())
@@ -245,11 +278,11 @@ struct TonightTimelineView: View {
     }
 
     private func start(_ session: CookSession, preview: TimelinePreview) {
-        // Until a step is done, the cook can still pick up the fresh timeline shown here.
-        if session.status != .cooking || !session.progress.contains(where: { $0.finishedAt != nil }) {
-            session.progress = []
-            try? model.startCooking(preview, session: session, context: context)
-        }
+        // One meal at a time: an older one left on the stove would come back later. The
+        // new meal's timers replace the old one's outside the app, so nothing to end here.
+        _ = try? MidCook.stop(sessions, except: session, context: context)
+        session.progress = []
+        try? model.startCooking(preview, session: session, context: context)
         cookingSession = session
     }
 

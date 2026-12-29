@@ -308,6 +308,7 @@ struct SendListBar: View {
     let sender: GrocerySendViewModel
     /// Opens the Cook tab, where the plan is ready to start.
     let onNext: () -> Void
+    var isCooking = false
 
     var body: some View {
         VStack(spacing: DesignTokens.Spacing.sm) {
@@ -346,7 +347,7 @@ struct SendListBar: View {
                 }
             }
             // Nothing to buy, or it's sent: cooking is next.
-            Button(action: onNext) { Text("Start cooking").frame(maxWidth: .infinity) }
+            Button(action: onNext) { Text(isCooking ? "Back to cooking" : "Start cooking").frame(maxWidth: .infinity) }
                 .buttonStyle(StickerButtonStyle(kind: hasListToSend ? .secondary : .primary))
         }
         .padding(.horizontal, DesignTokens.Spacing.lg)

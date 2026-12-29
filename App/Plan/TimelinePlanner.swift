@@ -85,27 +85,43 @@ enum TimelinePlanner {
         } catch {
             throw TimelineProblem(message: String(localized: "Couldn't plan tonight: \(error.localizedDescription)"))
         }
-        let hands = Dictionary(uniqueKeysWithValues: steps.map { ($0.id, $0.activeMin) })
-        let placed = Dictionary(uniqueKeysWithValues: plan.steps.map { ($0.stepID, $0) })
-        let lanes = recipes.map { recipe in
+        return TimelinePreview(
+            lanes: lanes(recipes, steps: steps, plan: plan), startAt: plan.startAt, serveAt: plan.serveAt,
+            handsOnMinutes: steps.map(\.activeMin).reduce(0, +),
+            requestedServeAt: serveAt,
+            plannedSteps: plan.steps.map { PlannedStep(stepID: $0.stepID, start: $0.start, end: $0.end, equipmentUnit: $0.equipmentUnit) }
+        )
+    }
+
+    /// The timeline of a meal that is cooking, as it really goes. Nil without a plan.
+    @MainActor
+    static func cooking(_ session: CookSession) -> TimelinePreview? {
+        guard let plan = CookingReplanner.plan(from: session.plan) else { return nil }
+        let dishes = PlanViewModel.dishes(of: session)
+        let steps = dishes.flatMap { $0.schedulerSteps(adjusted: session.adjustedMinutes, ahead: session.aheadDecisions) }
+        return TimelinePreview(
+            lanes: lanes(dishes, steps: steps, plan: plan), startAt: plan.startAt, serveAt: plan.serveAt,
+            handsOnMinutes: steps.map(\.activeMin).reduce(0, +), requestedServeAt: session.targetServeAt, plannedSteps: session.plan
+        )
+    }
+
+    @MainActor
+    private static func lanes(_ recipes: [Recipe], steps: [SchedulerStep], plan: Plan) -> [TimelinePreview.Lane] {
+        let hands = Dictionary(steps.map { ($0.id, $0.activeMin) }, uniquingKeysWith: { first, _ in first })
+        let placed = Dictionary(plan.steps.map { ($0.stepID, $0) }, uniquingKeysWith: { first, _ in first })
+        return recipes.map { recipe in
             TimelinePreview.Lane(
                 id: recipe.id, emoji: recipe.emoji, title: recipe.title,
                 bars: recipe.orderedSteps.compactMap { step in
                     guard let p = placed[step.id] else { return nil }
                     return TimelinePreview.Bar(
                         id: step.id, label: shortLabel(step.text), start: p.start, end: p.end,
-                        handsOnEnd: p.start.addingTimeInterval(TimeInterval((hands[step.id] ?? 0) * 60))
+                        handsOnEnd: min(p.end, p.start.addingTimeInterval(TimeInterval((hands[step.id] ?? 0) * 60)))
                     )
                 }
                 .sorted { $0.start < $1.start }
             )
         }
-        return TimelinePreview(
-            lanes: lanes, startAt: plan.startAt, serveAt: plan.serveAt,
-            handsOnMinutes: steps.map(\.activeMin).reduce(0, +),
-            requestedServeAt: serveAt,
-            plannedSteps: plan.steps.map { PlannedStep(stepID: $0.stepID, start: $0.start, end: $0.end, equipmentUnit: $0.equipmentUnit) }
-        )
     }
 
     /// The first word of the step, for the bar: "Sear", "Simmer".

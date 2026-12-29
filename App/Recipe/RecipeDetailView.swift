@@ -9,6 +9,8 @@ struct RecipeDetailView: View {
     @State private var addError: String?
     @State private var isEditing = false
     @State private var swapping: SwapRequest?
+    @State private var isAskingMidCook = false
+    @Environment(\.cookingAlerts) private var alerts
     @Query private var sessions: [CookSession]
     @Environment(\.modelContext) private var context
 
@@ -58,6 +60,10 @@ struct RecipeDetailView: View {
         } message: {
             Text(addError ?? "")
         }
+        .modifier(MidCookQuestion(
+            isAsking: $isAskingMidCook, dish: model.recipe.title, needsWorkAhead: MidCook.needsWorkAhead(model.recipe.orderedSteps.map { StepDraft($0) }),
+            session: MidCook.session(in: sessions), onChoose: add
+        ))
     }
 
     private var details: some View {
@@ -129,6 +135,17 @@ struct RecipeDetailView: View {
         }
     }
 
+    private func add(_ midCook: MidCookChoice?) {
+        let stopped = midCook == .startNew ? sessions.filter { $0.status == .cooking }.map(\.id) : []
+        do {
+            switch try model.addToTonight(sessions: sessions, midCook: midCook, context: context) {
+            case .alreadyCooking: isAskingMidCook = true
+            case .full: addError = String(localized: "Tonight already has \(RecipeDetailViewModel.maxDishesTonight) dishes.")
+            case .added, .alreadyAdded: alerts.end(stopped)
+            }
+        } catch { addError = error.localizedDescription }
+    }
+
     @ViewBuilder private var addButton: some View {
         if model.isInTonight(sessions) {
             Label("In tonight's plan", systemImage: "checkmark")
@@ -138,15 +155,7 @@ struct RecipeDetailView: View {
                 .frame(minHeight: 50)
                 .sticker(Capsule(), fill: DesignTokens.Color.accentHighlightSoft, shadowOffset: 0)
         } else {
-            Button {
-                do {
-                    if try model.addToTonight(sessions: sessions, context: context) == .full {
-                        addError = String(localized: "Tonight already has \(RecipeDetailViewModel.maxDishesTonight) dishes.")
-                    }
-                } catch {
-                    addError = error.localizedDescription
-                }
-            } label: {
+            Button { add(nil) } label: {
                 Text("Add to tonight").frame(maxWidth: .infinity)
             }
             .buttonStyle(StickerButtonStyle())

@@ -264,3 +264,13 @@ Cook (ask) → check each dish → Plan (tick what to buy, send) → Start cooki
 | A cloud voice | Best | A server, a fee per use, and internet in the kitchen |
 
 Siri's voices are not available to apps. The last two change fixed decisions, so they are Maggie's to make.
+
+## 10.6 Changing a meal that is cooking
+
+Before, a dish added while cooking silently went into a second plan. The first meal kept its timers and could come back later, and nothing could stop it.
+
+- **Add to this meal:** steps that are done or running stay as they are; the rest is planned again with the new dish. Dinner's time moves if it has to, and that doesn't count as "behind". Two dishes asked for together need one answer.
+- **Stop it and start new:** the timers and the lock screen end, and the new dish goes to Plan.
+- **Stop cooking:** on Cook and at the end of cooking mode, asked once more first. A stopped meal isn't in the diary; its recipes stay saved.
+- A dish that needs hours of work ahead joins in its quick version. Without one, the question says to add it only if that work is done.
+- Four dishes is still the most for one meal, so a fifth can only start a new one.

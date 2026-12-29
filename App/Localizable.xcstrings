@@ -131,6 +131,16 @@
         }
       }
     },
+    "%@ needs work hours ahead. Add it only if that's done." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@需要提前几小时准备，准备好了再加。"
+          }
+        }
+      }
+    },
     "%@ over" : {
       "localizations" : {
         "zh-Hans" : {
@@ -297,6 +307,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@：快速做法"
+          }
+        }
+      }
+    },
+    "%@: that's %lld dishes, the most for one meal. Stop it to start a new meal with %@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@：一顿饭最多 %2$lld 道菜。要停下，用%3$@开始新的一顿吗？"
           }
         }
       }
@@ -717,6 +737,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加步骤"
+          }
+        }
+      }
+    },
+    "Add to this meal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "加进这顿饭"
           }
         }
       }
@@ -1273,6 +1303,16 @@
         }
       }
     },
+    "Cooking now" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在做"
+          }
+        }
+      }
+    },
     "Couldn't add to tonight" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1300,6 +1340,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法生成食谱：%@"
+          }
+        }
+      }
+    },
+    "Couldn't fit %@ into this meal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没法把%@加进这顿饭。"
           }
         }
       }
@@ -1715,6 +1765,26 @@
         }
       }
     },
+    "Every step is done" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有步骤都完成了"
+          }
+        }
+      }
+    },
+    "Every timer ends. Your recipes stay saved, but this meal won't be in your diary." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有计时都会结束。食谱还在，但这顿饭不会记进日记。"
+          }
+        }
+      }
+    },
     "Everything is going, so take a breather. %@ is done at %@." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2112,6 +2182,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "步骤保留作者的原文。"
+          }
+        }
+      }
+    },
+    "Keep cooking" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续做饭"
           }
         }
       }
@@ -2742,6 +2822,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好，计时继续。"
+          }
+        }
+      }
+    },
+    "On the stove: %@. Add %@ and CookFlow re-plans the steps, or stop and start a new meal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在做：%1$@。可以加上%2$@，重新安排步骤；也可以停下，开始新的一顿。"
           }
         }
       }
@@ -3678,6 +3768,36 @@
         }
       }
     },
+    "Stop cooking" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止做饭"
+          }
+        }
+      }
+    },
+    "Stop cooking?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止做饭？"
+          }
+        }
+      }
+    },
+    "Stop it and start new" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停下，重新开始"
+          }
+        }
+      }
+    },
     "Stop listening" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4386,6 +4506,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "做好了，开始做菜"
+          }
+        }
+      }
+    },
+    "You're already cooking" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在做饭"
           }
         }
       }

@@ -8,20 +8,26 @@ struct RecipeCheckView: View {
     @State private var model: RecipeCheckModel
     /// Dishes still to check after this one.
     private let waiting: Int
-    let onAdded: () -> Void
+    /// Already answered for an earlier dish of the same request.
+    private let joinsCooking: Bool
+    /// With the cook's answer, if a meal was cooking.
+    let onAdded: (MidCookChoice?) -> Void
     let onFindAnother: () -> Void
     /// After an edit the recipe is saved, so the check starts again from it.
     let onEdited: (Recipe) -> Void
     @State private var isEditing = false
     @State private var swapping: SwapRequest?
     @State private var problem: String?
+    @State private var isAskingMidCook = false
+    @Environment(\.cookingAlerts) private var alerts
     @Query private var sessions: [CookSession]
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
 
-    init(_ item: RecipeToCheck, recipes: [Recipe], onAdded: @escaping () -> Void, onFindAnother: @escaping () -> Void, onEdited: @escaping (Recipe) -> Void) {
+    init(_ item: RecipeToCheck, recipes: [Recipe], joinsCooking: Bool = false, onAdded: @escaping (MidCookChoice?) -> Void, onFindAnother: @escaping () -> Void, onEdited: @escaping (Recipe) -> Void) {
         _model = State(initialValue: RecipeCheckModel(item, recipes: recipes))
         waiting = item.waiting.count
+        self.joinsCooking = joinsCooking
         self.onAdded = onAdded
         self.onFindAnother = onFindAnother
         self.onEdited = onEdited
@@ -43,7 +49,7 @@ struct RecipeCheckView: View {
                 SwappableIngredients(rows: rows) { swapping = request(at: $0) } onUndo: { model.undo(at: $0) }
                 header("Steps")
                 ForEach(model.stepRows) { StepCard(row: $0) }
-                Button(action: add) { Text("Add to tonight").frame(maxWidth: .infinity) }
+                Button { add(joinsCooking ? .join : nil) } label: { Text("Add to tonight").frame(maxWidth: .infinity) }
                     .buttonStyle(StickerButtonStyle())
                 Button(action: onFindAnother) { Text("Find another").frame(maxWidth: .infinity) }
                     .buttonStyle(StickerButtonStyle(kind: .secondary))
@@ -69,6 +75,10 @@ struct RecipeCheckView: View {
         .alert("Couldn't add to tonight", isPresented: Binding { problem != nil } set: { if !$0 { problem = nil } }) {
             Button("OK") {}
         } message: { Text(problem ?? "") }
+        .modifier(MidCookQuestion(
+            isAsking: $isAskingMidCook, dish: model.draft.title, needsWorkAhead: MidCook.needsWorkAhead(model.draft.steps),
+            session: MidCook.session(in: sessions), onChoose: add
+        ))
     }
 
     private var facts: String {
@@ -85,12 +95,15 @@ struct RecipeCheckView: View {
         SwapRequest(id: index, ingredient: model.draft.ingredients[index], dish: model.draft.title, scale: 1)
     }
 
-    private func add() {
+    private func add(_ midCook: MidCookChoice?) {
+        let stopped = midCook == .startNew ? sessions.filter { $0.status == .cooking }.map(\.id) : []
         do {
-            if try model.addToTonight(sessions: sessions, context: context) == .full {
-                problem = String(localized: "Tonight already has \(RecipeDetailViewModel.maxDishesTonight) dishes.")
-            } else {
-                onAdded()
+            switch try model.addToTonight(sessions: sessions, midCook: midCook, context: context) {
+            case .alreadyCooking: isAskingMidCook = true
+            case .full: problem = String(localized: "Tonight already has \(RecipeDetailViewModel.maxDishesTonight) dishes.")
+            case .added, .alreadyAdded:
+                alerts.end(stopped)
+                onAdded(midCook)
             }
         } catch { problem = error.localizedDescription }
     }

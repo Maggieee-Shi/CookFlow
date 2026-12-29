@@ -14,6 +14,7 @@ struct CookingModeView: View {
     /// Minutes late at the last step; set once dinner is served, which shows CookDoneView.
     @State private var servedMinutesLate: Int?
     @State private var adjusting: AdjustedTimer?
+    @State private var isAskingStop = false
     @State private var handsFree = HandsFreeModel.forApp()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -66,6 +67,10 @@ struct CookingModeView: View {
                             .accessibilityHint("Change or end this timer")
                     }
                     if !snapshot.upNext.isEmpty { UpNextList(steps: snapshot.upNext) }
+                    Button("Stop cooking") { isAskingStop = true }
+                        .tokenFont(.headline)
+                        .foregroundStyle(DesignTokens.Color.accentPrimary)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .padding(.horizontal, DesignTokens.Spacing.lg)
                 .padding(.vertical, DesignTokens.Spacing.sm)
@@ -109,6 +114,10 @@ struct CookingModeView: View {
             }
         }
         .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
+        .stopCookingQuestion($isAskingStop) {
+            model.stop(session, context: context)
+            dismiss()
+        }
         .sheet(item: $adjusting) { AdjustTimerSheet(stepID: $0.id, session: session, model: model) }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
@@ -155,15 +164,7 @@ struct CookingModeView: View {
             }
             .accessibilityLabel("Back to timeline")
             Spacer()
-            let behind = snapshot.minutesBehind >= 2
-            let color = behind ? DesignTokens.Color.statusWarning : DesignTokens.Color.statusSuccess
-            Label(snapshot.statusText { $0.formatted(date: .omitted, time: .shortened) }, systemImage: behind ? "clock" : "checkmark")
-                .labelStyle(CompactLabelStyle())
-                .tokenFont(.footnote)
-                .foregroundStyle(color)
-                .padding(.horizontal, DesignTokens.Spacing.md)
-                .padding(.vertical, DesignTokens.Spacing.xs + 2)
-                .background(color.opacity(0.15), in: Capsule())
+            CookingStatusPill(snapshot: snapshot)
         }
     }
 
