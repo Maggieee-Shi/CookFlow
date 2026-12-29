@@ -2,26 +2,26 @@ import CookFlowCore
 import SwiftData
 import SwiftUI
 
-/// The app's tabs. Figma: Tab Bar (Recipes, Plan, Cook, Diary).
+/// The app's tabs. Figma: Tab Bar (Cook, Plan, Recipes, Diary).
 struct RootView: View {
-    enum Section: Hashable { case recipes, plan, cook, diary }
+    enum Section: Hashable { case cook, plan, recipes, diary }
 
     @Query private var sessions: [CookSession]
-    @State private var selection = Section.recipes
+    @State private var selection = Section.cook
     /// Set once at launch when the app was closed mid-cook, to go straight back to it.
     @State private var resumed: CookSession?
     @State private var hasCheckedResume = false
 
     var body: some View {
         TabView(selection: $selection) {
-            Tab("Recipes", systemImage: "book.closed", value: .recipes) {
-                LibraryView()
+            Tab("Cook", systemImage: "frying.pan", value: .cook) {
+                TonightTimelineView { selection = .plan }
             }
             Tab("Plan", systemImage: "basket", value: .plan) {
                 PlanView { selection = .cook }
             }
-            Tab("Cook", systemImage: "frying.pan", value: .cook) {
-                TonightTimelineView()
+            Tab("Recipes", systemImage: "book.closed", value: .recipes) {
+                LibraryView { selection = .cook }
             }
             Tab("Diary", systemImage: "photo.on.rectangle", value: .diary) {
                 DiaryView { selection = .plan }

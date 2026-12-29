@@ -1,28 +1,42 @@
 import CookFlowCore
+import RecipeAI
 import SwiftData
 import SwiftUI
 
-/// The Cook tab before cooking: when to serve, and every dish's steps on one
-/// timeline. Figma: Screen/Timeline (eat at), Screen/Timeline (ASAP). (Named to avoid clashing with SwiftUI's TimelineView.)
+/// The Cook tab: what to cook today, then when to eat and every dish's steps on one
+/// timeline. Figma: Screen/Cook (start), Screen/Cook (tonight, do ahead), Screen/Timeline. (Named to avoid clashing with SwiftUI's TimelineView.)
 struct TonightTimelineView: View {
+    /// Opens the Plan tab, once a dish is added there.
+    var onAdded: () -> Void = {}
     @Query private var sessions: [CookSession]
-    @Query(sort: \Recipe.title) private var recipes: [Recipe]
+    @Query(sort: \Recipe.createdAt, order: .reverse) private var recipes: [Recipe]
     @Query private var equipment: [Equipment]
     @Environment(\.modelContext) private var context
+    @Environment(\.recipeGenerator) private var generator
     @State private var model = PlanViewModel()
-    @State private var isPicking = false
+    @State private var finder: DishFinder?
+    @State private var path: [Route] = []
+    @State private var pageToOpen: PageToOpen?
     @State private var isEditingKitchen = false
     @State private var now = Date()
     @State private var cookingSession: CookSession?
+    @State private var isAskingAhead = false
+
+    private enum Route: Hashable { case search(String), check(RecipeToCheck) }
+
+    private struct PageToOpen: Identifiable {
+        let id = UUID()
+        let url: URL
+    }
 
     var body: some View {
         let session = PlanViewModel.tonight(in: sessions)
         let dishes = PlanViewModel.dishes(of: session)
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.lg) {
                     HStack {
-                        Text("Tonight")
+                        Text("Cook")
                             .tokenFont(.largeTitle)
                             .foregroundStyle(DesignTokens.Color.textPrimary)
                             .accessibilityAddTraits(.isHeader)
@@ -31,27 +45,39 @@ struct TonightTimelineView: View {
                             .labelStyle(.iconOnly)
                             .font(.system(size: 18, weight: .semibold))
                             .foregroundStyle(DesignTokens.Color.textPrimary)
+                            .frame(minWidth: 44, minHeight: 44)
                             .accessibilityLabel("Kitchen equipment")
                     }
+                    DishBox { path.append(.search($0)) } onLink: { open($0) }
                     if let session, !dishes.isEmpty {
+                        Text("Tonight")
+                            .tokenFont(.title2)
+                            .foregroundStyle(DesignTokens.Color.textPrimary)
+                            .accessibilityAddTraits(.isHeader)
                         content(session: session, dishes: dishes)
                     } else {
-                        NothingPlanned { openPicker(session) }
+                        start
                     }
                 }
                 .padding(.horizontal, DesignTokens.Spacing.lg)
                 .padding(.top, DesignTokens.Spacing.sm)
                 .padding(.bottom, 120)
             }
+            .scrollDismissesKeyboard(.immediately)
             .background(DesignTokens.Color.bgPrimary.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $isPicking) {
-                AddDishesSheet(recipes: recipes, model: model) {
-                    try? model.applyPicks(from: recipes, sessions: sessions, context: context)
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .search(let dish):
+                    if let finder { DishSearchView(query: dish, finder: finder) { path.append(.check($0)) } }
+                case .check(let item): check(item)
                 }
             }
             .sheet(isPresented: $isEditingKitchen) { KitchenSheet() }
             .fullScreenCover(item: $cookingSession) { CookingModeView(session: $0) }
+            .fullScreenCover(item: $pageToOpen) { page in
+                if let finder { RecipeWebView(start: page.url, finder: finder) { path.append(.check(RecipeToCheck(draft: $0))) } }
+            }
             .task {
                 // Keep "start now" and late warnings current.
                 while !Task.isCancelled {
@@ -60,17 +86,74 @@ struct TonightTimelineView: View {
                 }
             }
         }
+        .overlay {
+            if path.isEmpty, pageToOpen == nil, let finder, case .working(let title, let message) = finder.phase {
+                WorkingOverlay(title: title, message: message) { finder.cancel() }
+            }
+        }
+        .onAppear { if finder == nil { finder = DishFinder(generator: generator) } }
+    }
+
+    /// Nothing planned: a few recipes to tap. Figma: Screen/Cook (start).
+    @ViewBuilder private var start: some View {
+        if !recipes.isEmpty {
+            Text("From your recipes")
+                .tokenFont(.title3)
+                .foregroundStyle(DesignTokens.Color.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+            DishRows(rows: recipes.prefix(3).map { recipe in
+                DishRow(id: recipe.id.uuidString, emoji: recipe.emoji, title: recipe.title, detail: recipe.totalMinutes().map(StepMeta.duration) ?? "") {
+                    path.append(.check(RecipeToCheck(draft: RecipeDraft(recipe: recipe), recipeID: recipe.id)))
+                }
+            })
+        }
+        Text("Nothing planned for tonight yet. Add a dish and it shows up here.")
+            .tokenFont(.footnote)
+            .foregroundStyle(DesignTokens.Color.textSecondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+    }
+
+    private func check(_ item: RecipeToCheck) -> some View {
+        RecipeCheckView(item, recipes: recipes) {
+            path = []
+            onAdded()
+        } onFindAnother: {
+            // Back to the search it came from, or a new one for the same dish.
+            path.removeLast()
+            if path.isEmpty { path.append(.search(item.draft.title)) }
+        } onEdited: { recipe in
+            path[path.count - 1] = .check(RecipeToCheck(draft: RecipeDraft(recipe: recipe), recipeID: recipe.id, query: item.query))
+        }
+        .id(item)
+    }
+
+    private func open(_ link: URL) {
+        guard let finder else { return }
+        Task {
+            if let draft = await finder.read(link) {
+                path.append(.check(RecipeToCheck(draft: draft)))
+            } else if case .failed = finder.phase {
+                // Some sites only answer a real browser, and some have no recipe: show the page.
+                pageToOpen = PageToOpen(url: link)
+            }
+        }
     }
 
     @ViewBuilder
     private func content(session: CookSession, dishes: [Recipe]) -> some View {
         let isCooking = session.status == .cooking
         let result = Result { () throws(TimelineProblem) -> TimelinePreview in
-            try TimelinePlanner.preview(recipes: dishes, kitchen: KitchenSetup.kitchen(from: equipment), serveAt: session.targetServeAt, now: now)
+            try TimelinePlanner.preview(recipes: dishes, kitchen: KitchenSetup.kitchen(from: equipment), serveAt: session.targetServeAt, now: now, ahead: session.aheadDecisions)
         }
         switch result {
         case .success(let preview):
+            let undecided = isCooking ? [] : AheadPlan.undecided(in: dishes, decisions: session.aheadDecisions, cookingStartsAt: preview.startAt)
             if !isCooking {
+                ForEach(undecided) { DoAheadCard(task: $0, session: session, now: now, model: model) }
+                ForEach(AheadPlan.decided(in: dishes, decisions: session.aheadDecisions), id: \.recipe.id) {
+                    AheadDecidedRow(recipe: $0.recipe, decision: $0.decision, session: session, model: model)
+                }
                 WhenToEatCard(session: session, preview: preview, now: now, model: model)
             }
             Text(summary(preview))
@@ -78,12 +161,7 @@ struct TonightTimelineView: View {
                 .foregroundStyle(DesignTokens.Color.textSecondary)
             TimelineChart(preview: preview)
             Button {
-                // Until a step is done, the cook can still pick up the fresh timeline shown here.
-                if !isCooking || !session.progress.contains(where: { $0.finishedAt != nil }) {
-                    session.progress = []
-                    try? model.startCooking(preview, session: session, context: context)
-                }
-                cookingSession = session
+                if undecided.isEmpty { start(session, preview: preview) } else { isAskingAhead = true }
             } label: {
                 Text(isCooking ? "Back to cooking" : preview.startsLater(than: now) ? "Start cooking early" : "Start cooking now")
                     .frame(maxWidth: .infinity)
@@ -91,9 +169,34 @@ struct TonightTimelineView: View {
             .buttonStyle(StickerButtonStyle())
             .padding(.top, DesignTokens.Spacing.sm)
             .onAppear { model.refreshServeTime(of: session, context: context) }
+            .confirmationDialog(
+                "Did you do the ahead steps for \(undecided.map(\.dish).formatted(.list(type: .and)))?", isPresented: $isAskingAhead, titleVisibility: .visible
+            ) {
+                Button("Yes, start cooking") { decideAndStart(.done, undecided, session: session, dishes: dishes) }
+                if !undecided.isEmpty, undecided.allSatisfy({ $0.quickMinutes != nil }) {
+                    Button("No, use the quick version") { decideAndStart(.quick, undecided, session: session, dishes: dishes) }
+                }
+            }
         case .failure(let problem):
             InlineError(message: problem.message)
         }
+    }
+
+    private func decideAndStart(_ decision: AheadChoice.Decision, _ tasks: [AheadTask], session: CookSession, dishes: [Recipe]) {
+        for task in tasks { model.decideAhead(decision, for: task, in: session, context: context) }
+        guard let preview = try? TimelinePlanner.preview(
+            recipes: dishes, kitchen: KitchenSetup.kitchen(from: equipment), serveAt: session.targetServeAt, now: Date(), ahead: session.aheadDecisions
+        ) else { return }
+        start(session, preview: preview)
+    }
+
+    private func start(_ session: CookSession, preview: TimelinePreview) {
+        // Until a step is done, the cook can still pick up the fresh timeline shown here.
+        if session.status != .cooking || !session.progress.contains(where: { $0.finishedAt != nil }) {
+            session.progress = []
+            try? model.startCooking(preview, session: session, context: context)
+        }
+        cookingSession = session
     }
 
     /// "Start at 5:47 PM to eat at 7:00 PM · 46 min hands-on".
@@ -101,11 +204,6 @@ struct TonightTimelineView: View {
         let hands = String(localized: "\(preview.handsOnMinutes) min hands-on")
         guard preview.startsLater(than: now) else { return String(localized: "Start now · \(hands)") }
         return String(localized: "Start at \(preview.startAt.formatted(date: .omitted, time: .shortened)) to eat at \(preview.serveAt.formatted(date: .omitted, time: .shortened)) · \(hands)")
-    }
-
-    private func openPicker(_ session: CookSession?) {
-        model.beginPicking(from: session)
-        isPicking = true
     }
 }
 

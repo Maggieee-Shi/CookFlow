@@ -57,6 +57,7 @@ final class SystemSpeaker: NSObject, StepSpeaking, AVSpeechSynthesizerDelegate {
 /// used as it arrives and never saved or sent.
 @MainActor
 final class DeviceVoiceListener: VoiceListening {
+    private let expected: [String]
     private lazy var engine = AVAudioEngine()
     private let muted = MuteSwitch()
     private var analyzer: SpeechAnalyzer?
@@ -64,6 +65,9 @@ final class DeviceVoiceListener: VoiceListening {
     private var output: AsyncStream<HeardPhrase>.Continuation?
     private var resultsTask: Task<Void, Never>?
     private var interruptionTask: Task<Void, Never>?
+
+    /// `expected`: words the recogniser should lean towards.
+    init(expecting expected: [String] = VoiceVocabulary.of(.current).examples) { self.expected = expected }
 
     /// A flag the audio thread can read.
     private final class MuteSwitch: Sendable {
@@ -92,7 +96,7 @@ final class DeviceVoiceListener: VoiceListening {
 
             let analyzer = SpeechAnalyzer(modules: [transcriber])
             let hints = AnalysisContext()
-            hints.contextualStrings = [.general: VoiceVocabulary.of(.current).examples]
+            hints.contextualStrings = [.general: expected]
             try await analyzer.setContext(hints)
             let converter = try await AnalyzerInputConverter.converter(compatibleWith: [transcriber])
             let (inputs, input) = AsyncStream.makeStream(of: AnalyzerInput.self)

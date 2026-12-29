@@ -11,7 +11,7 @@ struct LibraryView: View {
 
     @State private var isAddingRecipe = false
     @Environment(\.recipeGenerator) private var generator
-    /// Opens tonight's timeline (task 2.6); does nothing until that screen exists.
+    /// Opens tonight's timeline.
     var onOpenTonight: () -> Void = {}
 
     private let columns = [

@@ -19,6 +19,9 @@ final class RecipeDetailViewModel {
         let number: Int
         let text: String
         let meta: String
+        var doneWhen = ""
+        var why = ""
+        var isAhead = false
     }
 
     enum AddResult: Equatable { case added, alreadyAdded, full }
@@ -72,23 +75,40 @@ final class RecipeDetailViewModel {
         }
     }
 
-    var stepRows: [StepRow] {
-        recipe.orderedSteps.enumerated().map { index, step in
-            StepRow(id: index, number: index + 1, text: step.text, meta: Self.meta(for: step))
+    /// Swaps for one meal, chosen before the dish is in a plan; `addToTonight` takes them along.
+    private(set) var pendingSwaps: [String: IngredientSwap] = [:]
+
+    func swap(for ingredient: Ingredient, session: CookSession?) -> IngredientSwap? {
+        pendingSwaps[MealSwaps.key(ingredient)] ?? MealSwaps.current(for: ingredient, in: recipe, session: session)
+    }
+
+    /// `session`: tonight's meal if this dish is in it.
+    func setSwap(_ swap: IngredientSwap?, always: Bool = false, at index: Int, session: CookSession?, context: ModelContext) {
+        let ingredient = recipe.orderedIngredients[index]
+        pendingSwaps[MealSwaps.key(ingredient)] = nil
+        if let swap, !always, session == nil {
+            pendingSwaps[MealSwaps.key(ingredient)] = swap
+        } else {
+            MealSwaps.set(swap, always: always, for: ingredient, in: recipe, session: session, context: context)
         }
     }
 
-    /// "15 min · hands-on", "45 min · hands-off · burner", "40 min · 1 min hands-on · rice cooker".
-    static func meta(for step: Step) -> String {
-        var parts = [String(localized: "\(step.durationMin) min")]
-        switch step.activeMin {
-        case 0: parts.append(String(localized: "hands-off"))
-        case step.durationMin: parts.append(String(localized: "hands-on"))
-        default: parts.append(String(localized: "\(step.activeMin) min hands-on"))
-        }
-        if let equipment = step.equipment { parts.append(equipment.displayName) }
-        return parts.joined(separator: " · ")
+    var origin: RecipeCheckModel.Origin {
+        if let link = recipe.sourceURL.flatMap(URL.init(string:)) { return .site(recipe.sourceName.isEmpty ? link.host() ?? "" : recipe.sourceName, link) }
+        return recipe.source == .ai ? .ai : recipe.source == .starter ? .starter : .yours
     }
+
+    var stepRows: [StepRow] { stepRows(session: nil) }
+
+    func stepRows(session: CookSession?) -> [StepRow] {
+        let notes = SwapNotes.byStep(recipe, session: session)
+        return recipe.orderedSteps.enumerated().map { index, step in
+            StepRow(id: index, number: index + 1, text: [step.text, notes[step.id] ?? ""].filter { !$0.isEmpty }.joined(separator: " "), meta: StepMeta.text(for: StepDraft(step)),
+                    doneWhen: step.doneWhen, why: step.why, isAhead: step.isAhead)
+        }
+    }
+
+    static func meta(for step: Step) -> String { StepMeta.text(for: StepDraft(step)) }
 
     // MARK: Tonight
 
@@ -118,6 +138,11 @@ final class RecipeDetailViewModel {
         recipes.append(recipe)
         session.recipes = recipes
         session.setServings(servings, for: recipe)
+        for ingredient in recipe.orderedIngredients {
+            guard let swap = pendingSwaps[MealSwaps.key(ingredient)] else { continue }
+            MealSwaps.set(swap, for: ingredient, in: recipe, session: session, context: context)
+        }
+        pendingSwaps = [:]
         try context.save()
         return .added
     }
@@ -132,4 +157,33 @@ struct CookedPhoto: Identifiable, Equatable {
     let id: UUID
     let image: Data
     let takenAt: Date
+}
+
+/// "15 min · hands-on", "45 min · hands-off · burner", "12 h · 5 min hands-on".
+enum StepMeta {
+    static func text(for step: StepDraft) -> String {
+        var parts = [duration(step.durationMin)]
+        switch step.activeMin {
+        case 0: parts.append(String(localized: "hands-off"))
+        case step.durationMin: parts.append(String(localized: "hands-on"))
+        default: parts.append(String(localized: "\(step.activeMin) min hands-on"))
+        }
+        if let equipment = step.equipment { parts.append(equipment.displayName) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// "45 min", and from two hours up "2 h" or "2 h 30 min".
+    static func duration(_ minutes: Int) -> String {
+        guard minutes >= 120 else { return String(localized: "\(minutes) min") }
+        let hours = minutes / 60, rest = minutes % 60
+        return rest == 0 ? String(localized: "\(hours) h") : String(localized: "\(hours) h \(rest) min")
+    }
+}
+
+extension StepDraft {
+    /// A saved step's own values, without what it waits for.
+    init(_ step: Step) {
+        self.init(id: step.id, text: step.text, durationMin: step.durationMin, activeMin: step.activeMin, equipment: step.equipment,
+                  canHoldMin: step.canHoldMin, doneWhen: step.doneWhen, why: step.why, isAhead: step.isAhead, quickText: step.quickText, quickMinutes: step.quickMinutes)
+    }
 }

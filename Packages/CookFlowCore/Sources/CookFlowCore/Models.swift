@@ -22,6 +22,12 @@ public final class Recipe {
     public var sourceRaw: String = RecipeSource.text.rawValue
     public var notes: String = ""
     public var createdAt: Date = Date()
+    /// The page the recipe came from, to credit it and open it again.
+    public var sourceURL: String?
+    /// The site's name, like "Serious Eats"; empty when it didn't come from a page.
+    public var sourceName: String = ""
+    /// Other names to find it by, in other languages: "鸡肉炒饭" for Chicken fried rice.
+    public var searchNames: [String] = []
 
     @Relationship(deleteRule: .cascade, inverse: \Ingredient.recipe)
     public var ingredients: [Ingredient]? = []
@@ -95,6 +101,11 @@ public final class Ingredient {
     public var unit: String?
     public var categoryRaw: String = AisleSection.other.rawValue
     public var isOptional: Bool = false
+    /// What to use when it's missing, checked for this recipe. Best first.
+    public var swaps: [IngredientSwap] = []
+    /// What this recipe always uses instead: one swap, or none. An array because CloudKit
+    /// stores lists of values, and the original stays so the cook can go back to it.
+    public var replacement: [IngredientSwap] = []
     public var recipe: Recipe?
 
     public init(order: Int, name: String, emoji: String = "", quantity: Double, unit: String?, category: AisleSection, isOptional: Bool = false) {
@@ -132,6 +143,15 @@ public final class Step {
     public var equipmentRaw: String?
     /// How long the result can wait before serving; matters for a dish's last step.
     public var canHoldMin: Int = 0
+    /// What the cook sees, hears or measures when the step is done.
+    public var doneWhen: String = ""
+    /// The mistake the step prevents; empty when there is nothing special about it.
+    public var why: String = ""
+    /// Work for hours before or the night before. Kept out of the meal's timeline.
+    public var isAhead: Bool = false
+    /// A shorter way to do an ahead step on the day; empty if there is none.
+    public var quickText: String = ""
+    public var quickMinutes: Int = 0
     public var recipe: Recipe?
 
     @Relationship(inverse: \Step.dependents)
@@ -206,6 +226,10 @@ public final class CookSession {
     public var createdAt: Date = Date()
     /// Name keys (`UnitNormalizer.nameKey`) of the ingredients the cook ticked to buy.
     public var itemsToBuy: [String] = []
+    /// Ingredients replaced for this meal only.
+    public var swaps: [MealSwap] = []
+    /// What the cook decided about steps that should be done ahead.
+    public var aheadChoices: [AheadChoice] = []
     /// The "start cooking" reminder in Apple Reminders, if one was asked for.
     public var startReminderID: String?
     /// One line on how it turned out, for the diary.

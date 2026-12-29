@@ -154,7 +154,7 @@ struct RecipeEditorView: View {
                 Button { withAnimation(.snappy) { model.toggleExpanded(step.id) } } label: {
                     StepCard(row: .init(id: 0, number: model.number(of: step.id),
                                         text: step.text.isEmpty ? String(localized: "New step") : step.text,
-                                        meta: Self.meta(step)))
+                                        meta: StepMeta.text(for: step), doneWhen: step.doneWhen, why: step.why, isAhead: step.isAhead))
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Opens the step's timing and equipment")
@@ -166,17 +166,6 @@ struct RecipeEditorView: View {
             Button("Move down", systemImage: "arrow.down") { model.moveStep(step.id, by: 1) }
             Button("Delete step", systemImage: "trash", role: .destructive) { model.removeStep(step.id) }
         }
-    }
-
-    static func meta(_ step: StepDraft) -> String {
-        var parts = [String(localized: "\(step.durationMin) min")]
-        switch step.activeMin {
-        case 0: parts.append(String(localized: "hands-off"))
-        case step.durationMin: parts.append(String(localized: "hands-on"))
-        default: parts.append(String(localized: "\(step.activeMin) min hands-on"))
-        }
-        if let equipment = step.equipment { parts.append(equipment.displayName) }
-        return parts.joined(separator: " · ")
     }
 
     private func sectionHeader(_ text: String) -> some View {
@@ -233,7 +222,7 @@ private struct StepEditorCard: View {
                 .padding(.vertical, DesignTokens.Spacing.md)
 
                 row(String(localized: "Total time")) {
-                    PillStepper(label: String(localized: "Total time"), value: step.durationMin, range: RecipeEditorViewModel.durationRange) { String(localized: "\($0) min") }
+                    PillStepper(label: String(localized: "Total time"), value: step.durationMin, range: RecipeEditorViewModel.durationRange, step: step.wrappedValue.durationMin >= 120 ? 30 : 1) { StepMeta.duration($0) }
                 }
                 row(String(localized: "Hands-on")) {
                     PillStepper(label: String(localized: "Hands-on time"), value: step.activeMin, range: 0...max(step.wrappedValue.durationMin, step.wrappedValue.activeMin)) { String(localized: "\($0) min") }
@@ -248,6 +237,12 @@ private struct StepEditorCard: View {
                     .tint(DesignTokens.Color.textSecondary)
                 }
                 if model.moreOptions.contains(stepID) {
+                    note(String(localized: "Done when"), text: step.doneWhen)
+                    note(String(localized: "Why"), text: step.why)
+                    row(String(localized: "Do ahead")) {
+                        Toggle("Do ahead", isOn: step.isAhead).labelsHidden().tint(DesignTokens.Color.accentHighlight)
+                    }
+                    if step.wrappedValue.isAhead { note(String(localized: "Quick version"), text: step.quickText) }
                     row(String(localized: "Depends on")) {
                         Menu {
                             ForEach(model.draft.steps.filter { $0.id != stepID }) { other in
@@ -300,6 +295,18 @@ private struct StepEditorCard: View {
                     .fill(DesignTokens.Color.shadowHard)
                     .offset(y: DesignTokens.Sticker.shadowOffset)
             }
+        }
+    }
+
+    private func note(_ title: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
+            Rectangle().fill(DesignTokens.Color.borderDefault).frame(height: 1)
+            TextField(title, text: text, axis: .vertical)
+                .tokenFont(.body)
+                .foregroundStyle(DesignTokens.Color.textPrimary)
+                .padding(.horizontal, DesignTokens.Spacing.lg)
+                .frame(minHeight: 44)
+                .accessibilityLabel(title)
         }
     }
 

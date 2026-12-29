@@ -6,8 +6,12 @@ import FoundationModels
 import Testing
 @testable import RecipeAI
 
-private func step(_ text: String, _ minutes: Int, hands: Int = 0, _ equipment: GeneratedEquipment = .none, continues: Bool = false, after: [Int] = [], wait: Int = 0) -> GeneratedStep {
-    GeneratedStep(text: text, minutes: minutes, handsOnMinutes: hands, equipment: equipment, continuesFromPreviousStep: continues, after: after, canWaitMinutes: wait)
+private func timing(_ number: Int, _ minutes: Int, hands: Int = 0, _ equipment: GeneratedEquipment = .none, continues: Bool = false, after: [Int] = [], wait: Int = 0) -> GeneratedTiming {
+    GeneratedTiming(number: number, minutes: minutes, handsOnMinutes: hands, equipment: equipment, continuesFromPreviousStep: continues, after: after, canWaitMinutes: wait)
+}
+
+private func step(_ text: String, done: String = "", why: String = "", quick: String = "") -> GeneratedStep {
+    GeneratedStep(text: text, doneWhen: done, why: why, quickVersion: quick)
 }
 
 private func ingredient(_ name: String, _ emoji: String = "🧄", _ q: Double = 1, _ unit: String = "", _ aisle: GeneratedAisle = .other, optional: Bool = false) -> GeneratedIngredient {
@@ -16,74 +20,74 @@ private func ingredient(_ name: String, _ emoji: String = "🧄", _ q: Double = 
 
 @Suite("Draft mapping")
 struct RecipeDraftMapperTests {
-    @Test("a generated recipe becomes a reviewable draft")
+    private func dish(_ ingredients: [(GeneratedIngredient, IngredientUse)], title: String = "X", emoji: String = "🍲", servings: Int = 2, allergens: [String] = []) -> GeneratedDish {
+        GeneratedDish(title: title, emoji: emoji, servings: servings, ingredients: ingredients.map { GeneratedDishIngredient(item: $0.0, use: $0.1) }, allergens: allergens)
+    }
+
+    @Test("a written recipe becomes a reviewable draft, timed by the outline")
     func mapsWholeRecipe() {
-        let generated = GeneratedRecipe(
-            title: "  Red-braised pork belly ", emoji: "🐷", servings: 4,
-            ingredients: [ingredient("Pork belly", "🥩", 600, "g", .meat), ingredient("Star anise", "⭐", 2, "", .pantry, optional: true)],
-            steps: [step("Cut the pork.", 15, hands: 15), step("Sear it.", 8, hands: 8, .burner, after: [1]), step("Simmer.", 45, hands: 2, .burner, after: [2], wait: 20)],
-            allergens: ["Soy", "wheat", "soy", "none"]
-        )
-        let draft = RecipeDraftMapper.draft(from: generated, source: .photo)
+        let what = dish([(ingredient("Pork belly", "🥩", 600, "g", .meat), .main), (ingredient("Star anise", "⭐", 2, "", .pantry, optional: true), .spice), (ingredient("  "), .main)],
+                        title: "  Red-braised pork belly ", emoji: "🐷", servings: 40, allergens: ["Soy", "wheat", "soy", "none"])
+        let stages = [
+            Stage(brief: "a", done: "", why: "dry browns", minutes: 600, hands: 5, quick: "b"),
+            Stage(brief: "a", done: "", minutes: 8, hands: 8),
+            Stage(brief: "a", done: "", why: "x", minutes: 8, hands: 8, alongside: true),
+            Stage(brief: "a", done: "", minutes: 75, hands: 2, gear: .burner, canWait: 20),
+        ]
+        let draft = RecipeDraftMapper.draft(from: what, steps: [
+            step("Salt it.", done: " dry ", why: "dry browns", quick: "45 minutes will do"), step("Cut.", why: "made up", quick: "made up"), step("Mix."), step("Simmer 90 minutes."),
+        ], stages: stages, source: .photo)
         #expect(draft.title == "Red-braised pork belly")
-        #expect(draft.emoji == "🐷")
-        #expect(draft.servings == 4)
-        #expect(draft.isAIDraft)
-        #expect(draft.source == .photo)
+        #expect(draft.servings == 24)
+        #expect(draft.isAIDraft && draft.source == .photo)
         #expect(draft.allergens == ["soy", "wheat"])
         #expect(draft.ingredients.map(\.name) == ["Pork belly", "Star anise"])
-        #expect(draft.ingredients[0].unit == "g")
-        #expect(draft.ingredients[0].category == .meat)
-        #expect(draft.ingredients[1].unit == nil)
-        #expect(draft.ingredients[1].isOptional)
-        #expect(draft.steps.map(\.equipment) == [nil, .burner, .burner])
-        #expect(draft.steps[1].dependsOn == [draft.steps[0].id])
-        #expect(draft.steps[2].dependsOn == [draft.steps[1].id])
-        #expect(draft.steps[2].canHoldMin == 20)
+        #expect(draft.ingredients[1].unit == nil && draft.ingredients[1].isOptional)
+        let s = draft.steps
+        #expect(s[0].isAhead && s[0].quickText == "45 minutes will do" && s[0].doneWhen == "dry" && s[0].why == "dry browns")
+        #expect(!s[1].isAhead && s[1].quickText.isEmpty && s[1].why.isEmpty)
+        #expect(s[1].dependsOn == [s[0].id])
+        #expect(s[2].dependsOn == [s[0].id])
+        #expect(s[3].dependsOn == [s[1].id, s[2].id])
+        #expect(s[3].durationMin == 90 && s[3].activeMin == 2 && s[3].canHoldMin == 20)
+    }
+
+    @Test("an author's words are never changed")
+    func authorsWords() {
+        let source = SourceRecipe(title: "Nana's stew", servings: 4, ingredients: ["600 g beef", "2 onions"], steps: ["Brown the beef, love.", "Simmer for 2 hours."],
+                                  url: URL(string: "https://example.com/stew"), siteName: "Example")
+        let list = GeneratedIngredientList(dishEmoji: "🍲", ingredients: [ingredient("Beef", "🥩", 600, "g", .meat)], allergens: ["none"])
+        let draft = RecipeDraftMapper.draft(from: source, ingredients: list, timings: [timing(1, 8, hands: 8, .burner)])
+        #expect(draft.steps.map(\.text) == source.steps)
+        #expect(draft.steps[0].equipment == .burner)
+        #expect(draft.steps[1].durationMin == 120 && draft.steps[1].dependsOn == [draft.steps[0].id])
+        // The model lost a line, so the plain reading of all of them is kept.
+        #expect(draft.ingredients.count == 2)
+        #expect(draft.source == .link && draft.sourceName == "Example" && draft.sourceURL == "https://example.com/stew" && draft.servings == 4)
     }
 
     @Test("hands-on time never exceeds the step, and minutes stay in range")
     func clampsTiming() {
-        let steps = RecipeDraftMapper.mapSteps([step("A", 5, hands: 30), step("B", 0, hands: -4), step("C", 9_999)])
+        let steps = RecipeDraftMapper.mapSteps(["A", "B", "C"], timings: [timing(1, 5, hands: 30), timing(2, 0, hands: -4), timing(3, 9_999)])
         #expect(steps[0].activeMin == 5)
-        #expect(steps[1].durationMin == 1)
-        #expect(steps[1].activeMin == 0)
-        #expect(steps[2].durationMin == 600)
+        #expect(steps[1].durationMin == 1 && steps[1].activeMin == 0)
+        #expect(steps[2].durationMin == 1440)
+    }
+
+    @Test("an overnight wait and the steps before it are ahead; a slow oven isn't")
+    func aheadSteps() {
+        let steps = RecipeDraftMapper.mapSteps(["Mix", "Marinate overnight", "Slow roast"], timings: [timing(1, 5, hands: 5), timing(2, 600, continues: true), timing(3, 300, .oven, continues: true)])
+        #expect(steps.map(\.isAhead) == [true, true, false])
+        #expect(!RecipeDraftMapper.mapSteps(["Chill overnight"], timings: [timing(1, 600)])[0].isAhead)
     }
 
     @Test("only earlier steps can be waited on, so there are no loops or dangling links")
     func onlyEarlierDependencies() {
-        let steps = RecipeDraftMapper.mapSteps([step("A", 5, after: [1, 2]), step("B", 5, after: [1, 1, 3, 0, -2]), step("C", 5, after: [2, 1])])
+        let steps = RecipeDraftMapper.mapSteps(["A", " ", "B", "C"], timings: [timing(1, 5, after: [1, 3]), timing(3, 5, after: [1, 1, 2, 4, 0, -2]), timing(4, 5, continues: true, after: [1])])
+        #expect(steps.map(\.text) == ["A", "B", "C"])
         #expect(steps[0].dependsOn.isEmpty)
         #expect(steps[1].dependsOn == [steps[0].id])
         #expect(steps[2].dependsOn == [steps[0].id, steps[1].id])
-    }
-
-    @Test("a step that continues from the previous one waits for it, plus any others it names")
-    func continuesFromPrevious() {
-        let steps = RecipeDraftMapper.mapSteps([
-            step("Wash", 5, continues: true), step("Mince", 1), step("Fry garlic", 1, continues: true, after: [1]), step("Add greens", 3, continues: true, after: [1]),
-        ])
-        #expect(steps[0].dependsOn.isEmpty)
-        #expect(steps[1].dependsOn.isEmpty)
-        #expect(steps[2].dependsOn == [steps[0].id, steps[1].id])
-        #expect(steps[3].dependsOn == [steps[0].id, steps[2].id])
-    }
-
-    @Test("blank steps and ingredients are dropped; step numbers follow the kept steps")
-    func dropsBlanks() {
-        let generated = GeneratedRecipe(
-            title: "X", emoji: "no emoji here", servings: 99,
-            ingredients: [ingredient("  "), ingredient("Salt", "", 0, "pinch")],
-            steps: [step("A", 5), step("   ", 5), step("B", 5, after: [1])], allergens: []
-        )
-        let draft = RecipeDraftMapper.draft(from: generated, source: .text)
-        #expect(draft.emoji == RecipeCover.fallbackEmoji)
-        #expect(draft.servings == 24)
-        #expect(draft.ingredients.map(\.name) == ["Salt"])
-        #expect(draft.ingredients[0].emoji == "")
-        #expect(draft.steps.map(\.text) == ["A", "B"])
-        #expect(draft.steps[1].dependsOn == [draft.steps[0].id])
     }
 
     @Test("seconds copied as minutes are fixed", arguments: [
@@ -111,15 +115,68 @@ struct RecipeDraftMapperTests {
     func emoji(text: String, expected: String?) {
         #expect(RecipeDraftMapper.firstEmoji(text) == expected)
     }
+}
 
-    @Test("the result always saves and plans: steps validate cleanly")
-    func validDraft() {
-        let draft = RecipeDraftMapper.draft(from: GeneratedRecipe(
-            title: "Loop?", emoji: "🍲", servings: 2, ingredients: [],
-            steps: [step("A", 5, after: [2]), step("B", 5, hands: 9, after: [1, 2])], allergens: []
-        ), source: .text)
-        #expect(draft.steps.allSatisfy { $0.activeMin <= $0.durationMin && $0.durationMin >= 1 })
-        #expect(draft.steps[0].dependsOn.isEmpty)
+@Suite("Outlines")
+struct TechniqueTests {
+    @Test("every kind of dish has a complete, plannable outline", arguments: Technique.allCases)
+    func complete(technique: Technique) {
+        for main in MainIngredient.allCases {
+            let stages = technique.outline(main: main)
+            #expect(stages.count >= 3)
+            #expect(stages.allSatisfy { !$0.brief.isEmpty && !$0.done.isEmpty && $0.hands <= $0.minutes && $0.minutes >= 1 })
+            #expect(stages.first?.alongside == false)
+            #expect(stages.dropFirst().allSatisfy { !$0.isAhead })
+            for slot in stages.flatMap({ $0.brief.matches(of: /\[([^\]]+)\]/).map(\.output.1) }) {
+                #expect(slot.split(separator: "+").allSatisfy { IngredientUse(rawValue: String($0)) != nil }, "unknown slot \(slot)")
+            }
+        }
+    }
+
+    @Test("steak is dried overnight, wiped, seared hot, rested and sliced")
+    func steak() {
+        let text = Technique.searedOrGrilledMeat.outline(main: .beefOrLamb).map(\.brief).joined(separator: " ")
+        for part in ["paper towels", "overnight", "Wipe", "on high", "Rest", "against the grain"] { #expect(text.contains(part)) }
+    }
+
+    @Test("poultry is always cooked to 74 C", arguments: [Technique.searedOrGrilledMeat, .roast, .deepFried])
+    func safePoultry(technique: Technique) {
+        #expect(technique.outline(main: .poultry).contains { $0.done.contains("74 C") })
+    }
+
+    @Test("slots take the dish's own ingredients; a step about nothing in the dish is dropped")
+    func fills() throws {
+        let list = [
+            GeneratedDishIngredient(item: ingredient("Ribeye", "", 450, "g"), use: .main),
+            GeneratedDishIngredient(item: ingredient("lime", "", 1), use: .dip), GeneratedDishIngredient(item: ingredient("salt", "", 0), use: .dip),
+        ]
+        let filled = Technique.searedOrGrilledMeat.outline(main: .beefOrLamb).compactMap { $0.filled(with: list) }
+        #expect(!filled.contains { $0.brief.contains("marinade") || $0.brief.contains("[") })
+        #expect(filled.contains { $0.brief.contains("mix 1 lime, salt") })
+        #expect(filled[0].brief.contains("Pat Ribeye dry") && filled[0].quick.contains("Ribeye"))
+    }
+
+    @Test("tools, repeats and odd units are cleaned from the list")
+    func tidy() {
+        let list = [ingredient("Beef"), ingredient("beef "), ingredient("paper towels"), ingredient("heavy pan"), ingredient("Pancetta", "", 100, "g"), ingredient("egg", "", 2, "cloves"), ingredient("Garlic", "", 2, "cloves")]
+            .map { GeneratedDishIngredient(item: $0, use: .main) }
+        let result = OnDeviceRecipeGenerator.tidy(list).map(\.item)
+        #expect(result.map(\.name) == ["Beef", "Pancetta", "egg", "Garlic"])
+        #expect(result[2].unit == "" && result[3].unit == "cloves")
+    }
+
+    @Test("times are read in the app's languages", arguments: [
+        ("Simmer 45 minutes", 45), ("腌30分钟", 30), ("冷蔵庫で2時間", 120), ("Nướng 20 phút", 20), ("Hornea 1 hora", 60), ("20 bis 25 Minuten", 25), ("Mijoter 2 heures", 120), ("30분", 30), ("Fry until golden", nil as Int?),
+    ])
+    func stepTimes(text: String, minutes: Int?) {
+        #expect(StepTimeReader.minutes(in: text) == minutes)
+    }
+
+    @Test("a guess that contradicts the step gives way")
+    func reconcile() {
+        #expect(StepTimeReader.reconcile(guess: 5, said: 45) == 45)
+        #expect(StepTimeReader.reconcile(guess: 200, said: 10) == 10)
+        #expect(StepTimeReader.reconcile(guess: 12, said: 10) == 12)
     }
 }
 
@@ -139,9 +196,16 @@ struct PromptTests {
         #expect(OnDeviceRecipeGenerator.photoPrompt(note: "spicy").contains("spicy"))
     }
 
-    @Test("the text prompt carries the text")
-    func textPrompt() {
-        #expect(OnDeviceRecipeGenerator.textPrompt("Mapo tofu").hasSuffix("Mapo tofu"))
+    @Test("the dish prompt carries the dish and the language")
+    func dishPrompt() {
+        let prompt = OnDeviceRecipeGenerator.dishPrompt("Mapo tofu", language: "Korean")
+        #expect(prompt.hasSuffix("Mapo tofu") && prompt.contains("Korean"))
+    }
+
+    @Test("a name the safety filter takes literally is reworded for the model")
+    func harmless() {
+        #expect(!OnDeviceRecipeGenerator.harmless("Crying Tiger steak").localizedCaseInsensitiveContains("crying"))
+        #expect(OnDeviceRecipeGenerator.harmless("Mapo tofu") == "Mapo tofu")
     }
 }
 
@@ -223,5 +287,14 @@ struct LiveModelTests {
         #expect(!draft.steps.isEmpty)
         #expect(draft.isAIDraft)
         #expect(draft.steps.allSatisfy { $0.activeMin <= $0.durationMin })
+    }
+
+    @Test("crying tiger is written, with drying ahead and resting", .enabled(if: OnDeviceRecipeGenerator().isAvailable), .timeLimit(.minutes(2)))
+    func cryingTiger() async throws {
+        let draft = try await OnDeviceRecipeGenerator().recipe(fromText: "Crying tiger steak")
+        #expect(draft.title == "Crying tiger steak")
+        #expect(draft.source == .ai)
+        #expect(draft.steps.first?.isAhead == true)
+        #expect(draft.steps.count >= 5)
     }
 }

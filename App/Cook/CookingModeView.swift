@@ -216,6 +216,7 @@ private struct CurrentStepCard: View {
                 .tokenFont(.stepDisplay)
                 .foregroundStyle(DesignTokens.Color.textPrimary)
                 .fixedSize(horizontal: false, vertical: true)
+            StepReasons(doneWhen: step.doneWhen, why: step.why)
             if let equipment = step.equipmentLabel {
                 Label(equipment, systemImage: "flame")
                     .labelStyle(CompactLabelStyle())
@@ -230,7 +231,7 @@ private struct CurrentStepCard: View {
         .padding(DesignTokens.Spacing.xl)
         .sticker(cornerRadius: DesignTokens.Radius.lg, fill: DesignTokens.Color.bgSurface)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Step \(number) of \(total), \(step.dishTitle). \(step.text)\(step.equipmentLabel.map { ". \($0)" } ?? "")")
+        .accessibilityLabel("Step \(number) of \(total), \(step.dishTitle). \(step.text)\(step.equipmentLabel.map { ". \($0)" } ?? "")\(step.doneWhen.isEmpty ? "" : ". " + String(localized: "Done when: \(step.doneWhen)"))\(step.why.isEmpty ? "" : ". " + String(localized: "Why: \(step.why)"))")
         .accessibilityAddTraits(.isHeader)
     }
 }

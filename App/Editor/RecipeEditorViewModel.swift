@@ -15,7 +15,7 @@ final class RecipeEditorViewModel {
         var isEmpty: Bool { title == nil && stepsHeader == nil && steps.isEmpty }
     }
 
-    static let durationRange = 1...600
+    static let durationRange = 1...1440
     static let holdRange = 0...240
 
     var draft: RecipeDraft
@@ -51,7 +51,7 @@ final class RecipeEditorViewModel {
     }
 
     /// The model names allergens in English, from a fixed list.
-    private static func allergenName(_ name: String) -> String {
+    static func allergenName(_ name: String) -> String {
         switch name.lowercased() {
         case "soy": String(localized: "soy")
         case "wheat": String(localized: "wheat")

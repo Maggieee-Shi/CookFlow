@@ -1,0 +1,59 @@
+# ingredient|part ratio [ratio when counted] + part …|effect
+# "=" is an amount per piece instead of a ratio: garlic_powder =0.125tsp
+oyster_sauce|hoisin 0.5 + soy_sauce 0.5|sweeter
+oyster_sauce|soy_sauce 1 + sugar 0.25|saltierThinner
+tamarind|lime_juice 0.5 + brown_sugar 0.5|sharper
+tamarind|rice_vinegar 0.5 + brown_sugar 0.5|milder
+fish_sauce|soy_sauce 1|lessSavoury
+shaoxing|sherry 1|veryClose
+shaoxing|chicken_stock 1|noAlcohol
+mirin|sake 1 + sugar 0.33|veryClose
+mirin|sherry 1 + sugar 0.33|veryClose
+sake|sherry 1|veryClose
+sake|shaoxing 1|stronger
+dark_soy|soy_sauce 1 + brown_sugar 0.25|paler
+soy_sauce|tamari 1|veryClose
+soy_sauce|fish_sauce 0.5|saltier
+palm_sugar|brown_sugar 1|veryClose
+rock_sugar|sugar 1|lessGlossy
+brown_sugar|sugar 1|lessCaramel
+rice_vinegar|lime_juice 1|sharper
+black_vinegar|rice_vinegar 1|milder
+doubanjiang|gochujang 1|sweeter
+doubanjiang|miso 0.75 + chilli_flakes 0.25|milder
+gochujang|doubanjiang 0.75 + sugar 0.25|saltier
+sichuan_pepper|black_pepper 0.5|noNumbing
+hoisin|oyster_sauce 1 + sugar 0.25|saltier
+cornstarch|potato_starch 1|veryClose
+cornstarch|flour 2|cloudier
+potato_starch|cornstarch 1|veryClose
+thai_basil|basil 1|lessAroma
+basil|thai_basil 1|stronger
+shallot|onion 1 0.25|sharper
+onion|shallot 1 4|sweeter
+garlic|garlic_powder =0.125tsp|lessAroma
+lemongrass|lemon_zest =1tsp|lessAroma
+lime_juice|lemon_juice 1|veryClose
+lemon_juice|lime_juice 1|veryClose
+cilantro|parsley 1|milder
+rice_powder|sesame_seeds 1|nuttier
+bok_choy|spinach 1|cooksFaster
+bean_sprouts|cabbage 1|crunchier
+guanciale|pancetta 1|veryClose
+guanciale|bacon 1|smokier
+pecorino|parmesan 1|milder
+parmesan|pecorino 1|saltier
+butter|olive_oil 0.75|lessRich
+ribeye|sirloin 1|leaner
+flank_steak|sirloin 1|veryClose
+pork_belly|pork_shoulder 1|leaner
+chicken_thigh|chicken_breast 1|leanerFaster
+dried_chilli|chilli_flakes =0.25tsp|hotter
+rice_noodles|linguine 1|chewier
+peanuts|cashews 1|milder
+pear|apple 1|veryClose
+chicken_stock|water 1|lessSavoury
+dashi|chicken_stock 1|lessSmoky
+soft_tofu|firm_tofu 1|firmer
+firm_tofu|soft_tofu 1|softer
+egg_yolk|egg 1 0.5|lessRich

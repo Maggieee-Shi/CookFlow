@@ -16,6 +16,8 @@ struct VoiceVocabularyTests {
         (.german, "Ich bin fertig", .done), (.german, "Was kommt als Nächstes?", .whatsNext), (.german, "noch fünf Minuten", .addMinutes(5)), (.german, "Weiter", .resume),
         (.italian, "Ho finito", .done), (.italian, "Cosa viene dopo?", .whatsNext), (.italian, "aggiungi cinque minuti", .addMinutes(5)), (.italian, "quanto manca", .timeLeft),
         (.portuguese, "Terminei!", .done), (.portuguese, "próximo passo", .whatsNext), (.portuguese, "mais cinco minutos", .addMinutes(5)), (.portuguese, "quanto falta", .timeLeft),
+        (.english, "Why?", .why), (.chineseSimplified, "为什么要这样？", .why), (.japanese, "どうしてですか", .why), (.korean, "왜요?", .why), (.vietnamese, "tại sao vậy", .why),
+        (.spanish, "¿Por qué?", .why), (.french, "Pourquoi ?", .why), (.german, "Wieso das?", .why), (.italian, "Perché?", .why), (.portuguese, "Por quê?", .why),
     ])
     func understood(language: VoiceLanguage, heard: String, command: CookingCommand) {
         #expect(CookingCommand.parse(heard, language: language) == command)
@@ -34,7 +36,7 @@ struct VoiceVocabularyTests {
     @Test("every language knows every command, and understands the hints it gives the recogniser", arguments: VoiceLanguage.allCases)
     func complete(language: VoiceLanguage) {
         let commands = VoiceVocabulary.of(language).examples.map { CookingCommand.parse($0, language: language) }
-        #expect(commands == [.done, .whatsNext, .repeatStep, .timeLeft, .pause, .resume, .stopListening, .addMinutes(5)])
+        #expect(commands == [.done, .whatsNext, .repeatStep, .why, .timeLeft, .pause, .resume, .stopListening, .addMinutes(5)])
     }
 }
 

@@ -1,0 +1,104 @@
+# id|emoji|aisle|allergens|en|zh-Hans|zh-Hant|ja|ko|vi|es|fr|de|it|pt
+ribeye|🥩|meat||Ribeye steak|肋眼牛排|肋眼牛排|リブアイステーキ|꽃등심|Thăn lưng bò|Entrecot|Entrecôte|Ribeye-Steak|Costata di manzo|Bife ancho
+sirloin|🥩|meat||Sirloin steak|西冷牛排|沙朗牛排|サーロインステーキ|채끝 등심|Thăn ngoại bò|Solomillo de res|Faux-filet|Rumpsteak|Controfiletto|Contrafilé
+flank_steak|🥩|meat||Flank steak|牛腹肉|牛腹脇肉|牛バラ赤身肉|소 치마살|Thịt bò diềm thăn|Arrachera|Bavette de bœuf|Flanksteak|Bavetta di manzo|Fraldinha
+beef_slices|🥩|meat||Thinly sliced beef|薄切牛肉|牛肉薄片|牛薄切り肉|불고기용 소고기|Thịt bò thái mỏng|Ternera en láminas finas|Bœuf en tranches fines|Dünn geschnittenes Rindfleisch|Manzo a fettine sottili|Carne em fatias finas
+pork_belly|🥩|meat||Pork belly|五花肉|五花肉|豚バラブロック|통삼겹살|Thịt ba chỉ|Panceta de cerdo fresca|Poitrine de porc|Schweinebauch|Pancia di maiale|Barriga de porco
+pork_shoulder|🥩|meat||Pork shoulder|梅花肉|梅花肉|豚肩ロース|돼지 목살|Thịt nạc vai|Paleta de cerdo|Échine de porc|Schweinenacken|Coppa di maiale fresca|Copa-lombo
+ground_pork|🥩|meat||Ground pork|猪肉末|豬絞肉|豚ひき肉|다진 돼지고기|Thịt heo xay|Carne picada de cerdo|Porc haché|Schweinehack|Macinato di maiale|Carne de porco moída
+pork_loin|🥩|meat||Pork loin slices|猪里脊片|豬里肌肉片|豚ロース|돼지 등심|Thịt thăn heo|Filetes de lomo de cerdo|Escalopes de porc|Schweineschnitzel|Fettine di lonza|Bifes de lombo de porco
+chicken_thigh|🍗|meat||Chicken thighs, boneless|去骨鸡腿肉|去骨雞腿肉|鶏もも肉|순살 닭다리살|Thịt đùi gà rút xương|Muslos de pollo sin hueso|Hauts de cuisse de poulet désossés|Hähnchenschenkel ohne Knochen|Sovracosce di pollo disossate|Sobrecoxa de frango sem osso
+chicken_breast|🍗|meat||Chicken breast|鸡胸肉|雞胸肉|鶏むね肉|닭가슴살|Ức gà|Pechuga de pollo|Blanc de poulet|Hähnchenbrust|Petto di pollo|Peito de frango
+whole_chicken|🐔|meat||Whole chicken|整鸡|全雞|丸鶏|통닭|Gà nguyên con|Pollo entero|Poulet entier|Ganzes Hähnchen|Pollo intero|Frango inteiro
+ground_chicken|🍗|meat||Ground chicken|鸡肉末|雞絞肉|鶏ひき肉|다진 닭고기|Thịt gà xay|Pollo picado|Poulet haché|Hähnchenhack|Macinato di pollo|Frango moído
+shrimp|🦐|meat|shellfish|Shrimp, peeled|虾仁|蝦仁|むきえび|손질 새우|Tôm bóc vỏ|Gambas peladas|Crevettes décortiquées|Garnelen, geschält|Gamberi sgusciati|Camarão limpo
+guanciale|🥓|meat||Guanciale|风干猪脸肉|風乾豬頰肉|グアンチャーレ|관찰레|Thịt má heo muối guanciale|Guanciale|Guanciale|Guanciale|Guanciale|Guanciale
+pancetta|🥓|meat||Pancetta|意式培根|義式培根|パンチェッタ|판체타|Thịt muối pancetta|Panceta curada|Pancetta|Pancetta|Pancetta|Pancetta
+bacon|🥓|meat||Bacon|培根|培根|ベーコン|베이컨|Thịt xông khói|Tocino ahumado|Lard fumé|Speck|Bacon|Bacon
+egg|🥚|dairy|eggs|Eggs|鸡蛋|雞蛋|卵|달걀|Trứng gà|Huevos|Œufs|Eier|Uova|Ovos
+egg_yolk|🥚|dairy|eggs|Egg yolks|蛋黄|蛋黃|卵黄|달걀노른자|Lòng đỏ trứng|Yemas de huevo|Jaunes d'œufs|Eigelb|Tuorli|Gemas de ovo
+butter|🧈|dairy|milk|Butter|黄油|奶油|バター|버터|Bơ|Mantequilla|Beurre|Butter|Burro|Manteiga
+pecorino|🧀|dairy|milk|Pecorino Romano|佩科里诺羊奶酪|佩克里諾羊乳酪|ペコリーノ・ロマーノ|페코리노 로마노|Phô mai Pecorino Romano|Pecorino romano|Pecorino romano|Pecorino Romano|Pecorino romano|Pecorino romano
+parmesan|🧀|dairy|milk|Parmesan|帕玛森奶酪|帕瑪森乳酪|パルメザンチーズ|파르메산 치즈|Phô mai Parmesan|Parmesano|Parmesan|Parmesan|Parmigiano|Parmesão
+soft_tofu|🧊|produce|soy|Soft tofu|嫩豆腐|嫩豆腐|絹ごし豆腐|연두부|Đậu phụ non|Tofu suave|Tofu soyeux|Seidentofu|Tofu morbido|Tofu macio
+firm_tofu|🧊|produce|soy|Firm tofu|老豆腐|板豆腐|木綿豆腐|부침 두부|Đậu phụ cứng|Tofu firme|Tofu ferme|Fester Tofu|Tofu compatto|Tofu firme
+garlic|🧄|produce||Garlic|大蒜|大蒜|にんにく|마늘|Tỏi|Ajo|Ail|Knoblauch|Aglio|Alho
+ginger|🫚|produce||Ginger|姜|薑|しょうが|생강|Gừng|Jengibre|Gingembre|Ingwer|Zenzero|Gengibre
+spring_onion|🌱|produce||Spring onions|葱|蔥|長ねぎ|대파|Hành lá|Cebolletas|Ciboules|Frühlingszwiebeln|Cipollotti|Cebolinha
+onion|🧅|produce||Onion|洋葱|洋蔥|玉ねぎ|양파|Hành tây|Cebolla|Oignon|Zwiebel|Cipolla|Cebola
+shallot|🧅|produce||Shallots|红葱头|紅蔥頭|エシャロット|샬롯|Hành tím|Chalotas|Échalotes|Schalotten|Scalogni|Chalotas
+lemongrass|🌾|produce||Lemongrass|香茅|香茅|レモングラス|레몬그라스|Sả|Hierba limón|Citronnelle|Zitronengras|Citronella|Capim-limão
+thai_basil|🌿|produce||Thai basil|泰国罗勒|九層塔|タイバジル|타이 바질|Húng quế|Albahaca tailandesa|Basilic thaï|Thai-Basilikum|Basilico thai|Manjericão tailandês
+basil|🌿|produce||Basil|罗勒|羅勒|バジル|바질|Húng tây|Albahaca|Basilic|Basilikum|Basilico|Manjericão
+cilantro|🌿|produce||Cilantro|香菜|香菜|パクチー|고수|Rau mùi|Cilantro|Coriandre|Koriandergrün|Coriandolo fresco|Coentro
+parsley|🌿|produce||Parsley|欧芹|巴西里|パセリ|파슬리|Mùi tây|Perejil|Persil|Petersilie|Prezzemolo|Salsinha
+thyme|🌿|produce||Thyme|百里香|百里香|タイム|타임|Cỏ xạ hương|Tomillo|Thym|Thymian|Timo|Tomilho
+bird_chilli|🌶️|produce||Bird's eye chillies|小米辣|朝天椒|生唐辛子|청양고추|Ớt hiểm|Chiles tailandeses|Piments oiseaux|Thai-Chilis|Peperoncini piccanti freschi|Pimenta-malagueta
+bok_choy|🥬|produce||Bok choy|小白菜|青江菜|チンゲン菜|청경채|Cải thìa|Bok choy|Pak-choï|Pak Choi|Pak choi|Acelga chinesa
+spinach|🥬|produce||Spinach|菠菜|菠菜|ほうれん草|시금치|Rau bina|Espinacas|Épinards|Spinat|Spinaci|Espinafre
+broccoli|🥦|produce||Broccoli|西兰花|青花菜|ブロッコリー|브로콜리|Bông cải xanh|Brócoli|Brocoli|Brokkoli|Broccoli|Brócolis
+tomato|🍅|produce||Tomatoes|番茄|番茄|トマト|토마토|Cà chua|Tomates|Tomates|Tomaten|Pomodori|Tomates
+bean_sprouts|🌱|produce||Bean sprouts|豆芽|豆芽菜|もやし|숙주나물|Giá đỗ|Brotes de soja|Pousses de haricot mungo|Mungbohnensprossen|Germogli di fagiolo mungo|Broto de feijão
+cabbage|🥬|produce||Cabbage|卷心菜|高麗菜|キャベツ|양배추|Bắp cải|Repollo|Chou|Weißkohl|Cavolo cappuccio|Repolho
+chives|🌿|produce||Garlic chives|韭菜|韭菜|ニラ|부추|Hẹ|Cebollino chino|Ciboulette chinoise|Schnittknoblauch|Erba cipollina cinese|Nirá
+aubergine|🍆|produce||Aubergine|茄子|茄子|なす|가지|Cà tím|Berenjena|Aubergine|Aubergine|Melanzana|Berinjela
+courgette|🥒|produce||Courgette|西葫芦|櫛瓜|ズッキーニ|애호박|Bí ngòi|Calabacín|Courgette|Zucchini|Zucchina|Abobrinha
+red_pepper|🫑|produce||Red bell pepper|红甜椒|紅甜椒|赤パプリカ|빨간 파프리카|Ớt chuông đỏ|Pimiento rojo|Poivron rouge|Rote Paprika|Peperone rosso|Pimentão vermelho
+potato|🥔|produce||Waxy potatoes|土豆|馬鈴薯|じゃがいも|감자|Khoai tây|Patatas|Pommes de terre à chair ferme|Festkochende Kartoffeln|Patate a pasta gialla|Batatas
+pear|🍐|produce||Pear|梨|梨|梨|배|Lê|Pera|Poire|Birne|Pera|Pera
+apple|🍎|produce||Apple|苹果|蘋果|りんご|사과|Táo|Manzana|Pomme|Apfel|Mela|Maçã
+lemon|🍋|produce||Lemon|柠檬|黃檸檬|レモン|레몬|Chanh vàng|Limón amarillo|Citron|Zitrone|Limone|Limão-siciliano
+lemon_zest|🍋|produce||Lemon zest|柠檬皮屑|檸檬皮屑|レモンの皮|레몬 제스트|Vỏ chanh vàng bào|Ralladura de limón|Zeste de citron|Zitronenabrieb|Scorza di limone|Raspas de limão
+lemon_juice|🍋|produce||Lemon juice|柠檬汁|檸檬汁|レモン汁|레몬즙|Nước cốt chanh vàng|Zumo de limón amarillo|Jus de citron|Zitronensaft|Succo di limone|Suco de limão-siciliano
+lime_juice|🍋|produce||Lime juice|青柠汁|萊姆汁|ライム汁|라임즙|Nước cốt chanh|Zumo de lima|Jus de citron vert|Limettensaft|Succo di lime|Suco de limão
+orange_juice|🍊|produce||Orange juice|橙汁|柳橙汁|オレンジジュース|오렌지즙|Nước cam|Zumo de naranja|Jus d'orange|Orangensaft|Succo d'arancia|Suco de laranja
+soy_sauce|🫙|pantry|soy,wheat|Soy sauce|生抽|醬油|しょうゆ|간장|Nước tương|Salsa de soja|Sauce soja|Sojasauce|Salsa di soia|Molho de soja
+dark_soy|🫙|pantry|soy,wheat|Dark soy sauce|老抽|老抽|中国たまりじょうゆ|노추|Hắc xì dầu|Salsa de soja oscura|Sauce soja foncée|Dunkle Sojasauce|Salsa di soia scura|Molho de soja escuro
+tamari|🫙|pantry|soy|Tamari|无麸质酱油|無麩質醬油|小麦不使用たまりしょうゆ|타마리 간장|Nước tương tamari|Tamari|Tamari|Tamari|Tamari|Tamari
+oyster_sauce|🦪|pantry|shellfish,soy,wheat|Oyster sauce|蚝油|蠔油|オイスターソース|굴소스|Dầu hào|Salsa de ostras|Sauce d'huître|Austernsauce|Salsa di ostriche|Molho de ostra
+hoisin|🫙|pantry|soy,wheat,sesame|Hoisin sauce|海鲜酱|海鮮醬|海鮮醤|해선장|Tương đen hoisin|Salsa hoisin|Sauce hoisin|Hoisin-Sauce|Salsa hoisin|Molho hoisin
+fish_sauce|🐟|pantry|fish|Fish sauce|鱼露|魚露|ナンプラー|피시 소스|Nước mắm|Salsa de pescado|Sauce de poisson|Fischsauce|Salsa di pesce|Molho de peixe
+tamarind|🫙|pantry||Tamarind paste|罗望子酱|羅望子醬|タマリンドペースト|타마린드 페이스트|Me chua|Pasta de tamarindo|Pâte de tamarin|Tamarindenpaste|Pasta di tamarindo|Pasta de tamarindo
+doubanjiang|🌶️|pantry|soy,wheat|Doubanjiang|郫县豆瓣酱|豆瓣醬|豆板醤|두반장|Tương đậu cay Tứ Xuyên|Doubanjiang|Doubanjiang|Doubanjiang|Doubanjiang|Doubanjiang
+gochujang|🌶️|pantry|soy,wheat|Gochujang|韩式辣酱|韓式辣醬|コチュジャン|고추장|Tương ớt gochujang|Gochujang|Gochujang|Gochujang|Gochujang|Gochujang
+miso|🫙|pantry|soy|Miso|味噌|味噌|味噌|일본 된장|Tương miso|Miso|Miso|Miso|Miso|Missô
+black_beans|🫘|pantry|soy|Fermented black beans|豆豉|豆豉|豆鼓|더우츠|Đậu đen lên men|Frijoles negros fermentados|Haricots noirs fermentés|Fermentierte schwarze Bohnen|Fagioli neri fermentati|Feijão-preto fermentado
+shaoxing|🍶|pantry||Shaoxing wine|绍兴酒|紹興酒|紹興酒|소흥주|Rượu Thiệu Hưng|Vino de Shaoxing|Vin de Shaoxing|Shaoxing-Wein|Vino di Shaoxing|Vinho de Shaoxing
+sherry|🍶|pantry||Dry sherry|干雪利酒|不甜雪莉酒|ドライシェリー|드라이 셰리|Rượu sherry khô|Jerez seco|Xérès sec|Trockener Sherry|Sherry secco|Xerez seco
+sake|🍶|pantry||Sake|清酒|清酒|酒|청주|Rượu sake|Sake|Saké|Sake|Sake|Saquê
+mirin|🍶|pantry||Mirin|味淋|味醂|みりん|미림|Rượu mirin|Mirin|Mirin|Mirin|Mirin|Mirin
+rice_vinegar|🫙|pantry||Rice vinegar|米醋|米醋|米酢|쌀식초|Giấm gạo|Vinagre de arroz|Vinaigre de riz|Reisessig|Aceto di riso|Vinagre de arroz
+black_vinegar|🫙|pantry|wheat|Chinkiang vinegar|镇江香醋|鎮江香醋|黒酢|흑초|Giấm đen Trấn Giang|Vinagre negro chino|Vinaigre noir chinois|Schwarzer Reisessig|Aceto nero cinese|Vinagre preto chinês
+sugar|🍚|pantry||Sugar|白糖|白糖|砂糖|설탕|Đường|Azúcar|Sucre|Zucker|Zucchero|Açúcar
+brown_sugar|🍯|pantry||Brown sugar|红糖|紅糖|ブラウンシュガー|흑설탕|Đường nâu|Azúcar moreno|Sucre roux|Brauner Zucker|Zucchero di canna|Açúcar mascavo
+palm_sugar|🍯|pantry||Palm sugar|棕榈糖|棕櫚糖|パームシュガー|팜슈거|Đường thốt nốt|Azúcar de palma|Sucre de palme|Palmzucker|Zucchero di palma|Açúcar de palma
+rock_sugar|🍬|pantry||Rock sugar|冰糖|冰糖|氷砂糖|얼음설탕|Đường phèn|Azúcar cande|Sucre candi|Kandiszucker|Zucchero candito|Açúcar cande
+salt|🧂|pantry||Salt|盐|鹽|塩|소금|Muối|Sal|Sel|Salz|Sale|Sal
+black_pepper|🧂|pantry||Black pepper|黑胡椒|黑胡椒|黒こしょう|후추|Tiêu đen|Pimienta negra|Poivre noir|Schwarzer Pfeffer|Pepe nero|Pimenta-do-reino
+white_pepper|🧂|pantry||White pepper|白胡椒粉|白胡椒粉|白こしょう|백후추|Tiêu trắng|Pimienta blanca|Poivre blanc|Weißer Pfeffer|Pepe bianco|Pimenta-branca
+sichuan_pepper|🌶️|pantry||Sichuan pepper|花椒|花椒|花椒|화자오|Hoa tiêu Tứ Xuyên|Pimienta de Sichuan|Poivre du Sichuan|Szechuanpfeffer|Pepe di Sichuan|Pimenta de Sichuan
+dried_chilli|🌶️|pantry||Dried chillies|干辣椒|乾辣椒|乾燥唐辛子|건고추|Ớt khô|Chiles secos|Piments séchés|Getrocknete Chilis|Peperoncini secchi|Pimentas secas
+chilli_flakes|🌶️|pantry||Chilli flakes|辣椒碎|辣椒碎|粗びき唐辛子|굵은 고춧가루|Ớt bột|Hojuelas de chile|Flocons de piment|Chiliflocken|Peperoncino in fiocchi|Pimenta calabresa
+cumin|🧂|pantry||Ground cumin|孜然粉|孜然粉|クミンパウダー|커민 가루|Bột thì là Ai Cập|Comino molido|Cumin moulu|Kreuzkümmel, gemahlen|Cumino in polvere|Cominho em pó
+star_anise|⭐|pantry||Star anise|八角|八角|八角|팔각|Hoa hồi|Anís estrellado|Anis étoilé|Sternanis|Anice stellato|Anis-estrelado
+garlic_powder|🧄|pantry||Garlic powder|蒜粉|蒜粉|ガーリックパウダー|마늘 가루|Bột tỏi|Ajo en polvo|Ail en poudre|Knoblauchpulver|Aglio in polvere|Alho em pó
+cornstarch|🌽|pantry||Cornstarch|玉米淀粉|玉米粉|コーンスターチ|옥수수 전분|Bột bắp|Maicena|Maïzena|Maisstärke|Amido di mais|Amido de milho
+potato_starch|🥔|pantry||Potato starch|土豆淀粉|太白粉|片栗粉|감자 전분|Bột khoai tây|Fécula de patata|Fécule de pomme de terre|Kartoffelstärke|Fecola di patate|Fécula de batata
+flour|🌾|pantry|wheat|Flour|面粉|麵粉|小麦粉|밀가루|Bột mì|Harina|Farine|Mehl|Farina|Farinha de trigo
+breadcrumbs|🍞|pantry|wheat|Breadcrumbs|面包糠|麵包粉|パン粉|빵가루|Vụn bánh mì|Pan rallado|Chapelure|Semmelbrösel|Pangrattato|Farinha de rosca
+sesame_oil|🫙|pantry|sesame|Sesame oil|香油|香油|ごま油|참기름|Dầu mè|Aceite de sésamo|Huile de sésame|Sesamöl|Olio di sesamo|Óleo de gergelim
+sesame_seeds|🌰|pantry|sesame|Toasted sesame seeds|熟芝麻|熟芝麻|いりごま|볶은 참깨|Mè rang|Semillas de sésamo tostadas|Graines de sésame grillées|Gerösteter Sesam|Semi di sesamo tostati|Gergelim torrado
+oil|🫗|pantry||Neutral oil|食用油|食用油|サラダ油|식용유|Dầu ăn|Aceite neutro|Huile neutre|Neutrales Öl|Olio di semi|Óleo neutro
+olive_oil|🫒|pantry||Olive oil|橄榄油|橄欖油|オリーブオイル|올리브유|Dầu ô liu|Aceite de oliva|Huile d'olive|Olivenöl|Olio d'oliva|Azeite
+peanuts|🥜|pantry|peanuts|Roasted peanuts|熟花生|熟花生|ローストピーナッツ|볶은 땅콩|Đậu phộng rang|Cacahuetes tostados|Cacahuètes grillées|Geröstete Erdnüsse|Arachidi tostate|Amendoim torrado
+cashews|🥜|pantry|tree nuts|Roasted cashews|熟腰果|熟腰果|ローストカシューナッツ|볶은 캐슈너트|Hạt điều rang|Anacardos tostados|Noix de cajou grillées|Geröstete Cashewkerne|Anacardi tostati|Castanha-de-caju torrada
+rice|🍚|pantry||Jasmine rice|香米|茉莉香米|米|쌀|Gạo thơm|Arroz jazmín|Riz jasmin|Jasminreis|Riso jasmine|Arroz jasmim
+cooked_rice|🍚|pantry||Cooked rice, cold|隔夜冷饭|隔夜冷飯|冷やご飯|찬밥|Cơm nguội|Arroz cocido frío|Riz cuit, froid|Gekochter Reis, kalt|Riso cotto, freddo|Arroz cozido frio
+rice_powder|🍚|pantry||Toasted rice powder|炒米粉末|炒米粉末|煎り米粉|볶은 쌀가루|Thính gạo|Polvo de arroz tostado|Poudre de riz grillé|Geröstetes Reispulver|Polvere di riso tostato|Pó de arroz torrado
+rice_noodles|🍜|pantry||Flat rice noodles, dried|干河粉|乾河粉|センレック（乾麺）|건조 쌀국수면|Bánh phở khô|Fideos de arroz planos|Nouilles de riz plates|Reisbandnudeln|Tagliatelle di riso|Macarrão de arroz
+linguine|🍝|pantry|wheat|Linguine|意式扁面|義式扁麵|リングイネ|링귀네|Mì linguine|Linguine|Linguine|Linguine|Linguine|Linguine
+spaghetti|🍝|pantry|wheat|Spaghetti|意大利面|義大利麵|スパゲッティ|스파게티|Mì Ý|Espaguetis|Spaghetti|Spaghetti|Spaghetti|Espaguete
+tortillas|🫓|pantry||Corn tortillas|玉米饼|玉米餅|コーントルティーヤ|옥수수 토르티야|Bánh tortilla ngô|Tortillas de maíz|Tortillas de maïs|Maistortillas|Tortillas di mais|Tortilhas de milho
+chicken_stock|🥣|pantry||Chicken stock|鸡高汤|雞高湯|チキンスープ|닭 육수|Nước dùng gà|Caldo de pollo|Bouillon de poulet|Hühnerbrühe|Brodo di pollo|Caldo de galinha
+dashi|🥣|pantry|fish|Dashi|日式高汤|日式高湯|だし汁|다시 국물|Nước dùng dashi|Dashi|Dashi|Dashi|Dashi|Dashi
+water|💧|other||Water|水|水|水|물|Nước|Agua|Eau|Wasser|Acqua|Água

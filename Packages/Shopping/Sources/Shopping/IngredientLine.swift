@@ -23,11 +23,18 @@ public struct IngredientLine: Sendable, Hashable {
 }
 
 extension IngredientLine {
-    /// A saved recipe's ingredients for the servings being cooked.
+    /// A saved recipe's ingredients for the servings being cooked. `swaps` are this meal's,
+    /// by `UnitNormalizer.nameKey`; they win over what the recipe always uses instead.
     @MainActor
-    public static func lines(for recipe: Recipe, servings: Int) -> [IngredientLine] {
-        let lines = recipe.orderedIngredients.map {
-            IngredientLine(name: $0.name, quantity: $0.quantity, unit: $0.unit, aisle: $0.category)
+    public static func lines(for recipe: Recipe, servings: Int, swaps: [String: IngredientSwap] = [:]) -> [IngredientLine] {
+        let lines = recipe.orderedIngredients.flatMap { ingredient -> [IngredientLine] in
+            guard let swap = swaps[UnitNormalizer.nameKey(ingredient.name)] ?? ingredient.replacement.first else {
+                return [IngredientLine(name: ingredient.name, quantity: ingredient.quantity, unit: ingredient.unit, aisle: ingredient.category)]
+            }
+            return swap.parts.map { part in
+                let aisle = AisleGuesser.aisle(for: part.name)
+                return IngredientLine(name: part.name, quantity: part.quantity, unit: part.unit, aisle: aisle == .other ? ingredient.category : aisle)
+            }
         }
         return scaled(lines, from: recipe.servings, to: servings)
     }

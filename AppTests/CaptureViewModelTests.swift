@@ -13,12 +13,11 @@ private actor Calls {
     func addFetch(_ url: URL) { fetched.append(url) }
 }
 
-private struct StubFetcher: LinkTextFetching {
+private struct StubPages: RecipePageReading {
     let calls: Calls
-    let text: String
-    func text(from url: URL) async throws -> String {
+    func recipe(from url: URL) async throws -> SourceRecipe {
         await calls.addFetch(url)
-        return text
+        return SourceRecipe(title: "Mapo tofu", servings: 4, ingredients: ["400 g tofu", "1 tbsp doubanjiang"], steps: ["Cube the tofu.", "Simmer 5 minutes."], url: url, siteName: "Example Kitchen")
     }
 }
 
@@ -34,12 +33,12 @@ private func photo() -> UIImage {
 struct CaptureViewModelTests {
     fileprivate let calls = Calls()
 
-    fileprivate func model(_ generator: MockRecipeGenerator = MockRecipeGenerator(), ocrText: String = "Mapo tofu 18", pageText: String = "Page recipe") -> CaptureViewModel {
+    fileprivate func model(_ generator: MockRecipeGenerator = MockRecipeGenerator(), ocrText: String = "Mapo tofu 18") -> CaptureViewModel {
         let calls = self.calls
         return CaptureViewModel(
             generator: generator,
             readText: { _ in await calls.addOCR(); return ocrText },
-            fetcher: StubFetcher(calls: calls, text: pageText)
+            pages: StubPages(calls: calls)
         )
     }
 
@@ -117,7 +116,7 @@ struct CaptureViewModelTests {
         m.pastedText = "Pork belly braised in soy sauce"
         let draft = try #require(await m.makeDraft())
         #expect(draft.title == MockRecipeGenerator.sampleDraft.title)
-        #expect(draft.source == .text)
+        #expect(draft.source == .ai)
     }
 
     @Test("without the model, pasted text is read line by line")
@@ -130,7 +129,7 @@ struct CaptureViewModelTests {
         #expect(draft.steps.count == 2)
     }
 
-    @Test("a pasted link is fetched first and the draft remembers it came from a link")
+    @Test("a pasted link keeps the author's steps, and the draft remembers the page")
     func pasteLink() async throws {
         let m = model()
         m.select(.pasteText)
@@ -138,15 +137,20 @@ struct CaptureViewModelTests {
         #expect(m.pastedLink?.host == "example.com")
         let draft = try #require(await m.makeDraft())
         #expect(draft.source == .link)
+        #expect(draft.sourceURL == "https://example.com/mapo-tofu")
+        #expect(draft.sourceName == "Example Kitchen")
+        #expect(draft.steps.map(\.text) == ["Cube the tofu.", "Simmer 5 minutes."])
         #expect(await calls.fetched.map(\.host) == ["example.com"])
     }
 
-    @Test("text with spaces isn't treated as a link")
-    func notALink() {
+    @Test("a link with a few words around it counts; a long text that mentions one doesn't")
+    func linkInWords() {
         let m = model()
-        m.pastedText = "see https://example.com for details"
-        #expect(m.pastedLink == nil)
+        m.pastedText = "Look at this mapo tofu https://example.com/mapo-tofu"
+        #expect(m.pastedLink?.path() == "/mapo-tofu")
         m.pastedText = "ftp://example.com/x"
+        #expect(m.pastedLink == nil)
+        m.pastedText = "Mapo tofu\n400 g tofu\n1 tbsp doubanjiang\n1. Cube it.\n2. Simmer it.\nFrom https://example.com/mapo-tofu"
         #expect(m.pastedLink == nil)
     }
 
@@ -179,34 +183,5 @@ struct CaptureViewModelTests {
         let data = try #require(ImageResizer.jpegData(big))
         let back = try #require(UIImage(data: data))
         #expect(max(back.size.width, back.size.height) <= 2048)
-    }
-}
-
-@Suite("Recipe pages")
-struct WebPageTextFetcherTests {
-    @Test("schema.org recipe data becomes plain recipe text")
-    func structuredData() {
-        let html = """
-            <html><head><script type="application/ld+json">
-            {"@context":"https://schema.org","@graph":[{"@type":"WebPage"},{"@type":"Recipe","name":"Mapo tofu","recipeYield":["4"],
-            "recipeIngredient":["400 g tofu","1 tbsp doubanjiang"],
-            "recipeInstructions":[{"@type":"HowToStep","text":"Cube the tofu."},{"@type":"HowToStep","text":"Simmer 5 minutes."}]}]}
-            </script></head><body>Ads everywhere</body></html>
-            """
-        let text = WebPageTextFetcher.extract(html: html)
-        #expect(text == "Mapo tofu\nServes 4\nIngredients\n400 g tofu\n1 tbsp doubanjiang\nMethod\n1. Cube the tofu.\n2. Simmer 5 minutes.")
-    }
-
-    @Test("without recipe data, the visible text is used")
-    func visibleText() {
-        let html = "<html><style>.x{}</style><script>var a=1</script><h1>Egg &amp; rice</h1><p>Fry it.</p></html>"
-        #expect(WebPageTextFetcher.extract(html: html) == "Egg & rice\nFry it.")
-    }
-
-    @Test("only web links are fetched")
-    func scheme() async {
-        await #expect(throws: LinkFetchError.self) {
-            try await WebPageTextFetcher().text(from: URL(string: "file:///etc/hosts")!)  // test-only force unwrap
-        }
     }
 }

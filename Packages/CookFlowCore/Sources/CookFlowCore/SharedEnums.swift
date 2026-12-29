@@ -3,6 +3,8 @@ import Foundation
 /// Where a recipe came from.
 public enum RecipeSource: String, Sendable, Hashable, Codable, CaseIterable {
     case photo, menu, text, link
+    /// Written by the on-device model from a dish name, and one that ships with CookFlow.
+    case ai, starter
 }
 
 /// The shop aisle an ingredient sits in; groups the grocery list.

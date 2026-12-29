@@ -60,7 +60,7 @@ jobs:
   # its own step, so each has its own time limit and one failing doesn't hide the others.
   ui-tests:
     runs-on: xcode-27
-    timeout-minutes: 120
+    timeout-minutes: 145
     steps:
       - uses: actions/checkout@v5
 
@@ -94,3 +94,8 @@ jobs:
         if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
         timeout-minutes: 24
         run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/LanguageUITests 10
+
+      - name: "UI test: Find a dish"
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        timeout-minutes: 24
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/FindDishUITests 10

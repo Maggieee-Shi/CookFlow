@@ -3,19 +3,32 @@ import Foundation
 
 /// Turns what the model generated into a valid, editable draft.
 enum RecipeDraftMapper {
-    static func draft(from generated: GeneratedRecipe, source: RecipeSource, photo: Data? = nil) -> RecipeDraft {
-        let steps = mapSteps(generated.steps)
-        return RecipeDraft(
-            title: generated.title.trimmingCharacters(in: .whitespacesAndNewlines),
+    static func draft(from generated: GeneratedDish, steps: [GeneratedStep], stages: [Stage], source: RecipeSource) -> RecipeDraft {
+        RecipeDraft(
+            title: clean(generated.title),
             emoji: firstEmoji(generated.emoji) ?? RecipeCover.fallbackEmoji,
             servings: min(max(generated.servings, 1), 24),
             source: source,
-            ingredients: generated.ingredients.compactMap(mapIngredient),
-            steps: steps,
+            ingredients: generated.ingredients.map(\.item).compactMap(mapIngredient),
+            steps: mapSteps(steps, stages: stages),
             isAIDraft: true,
-            allergens: normalizedAllergens(generated.allergens),
-            photo: photo
+            allergens: normalizedAllergens(generated.allergens)
         )
+    }
+
+    /// The author's recipe with their words untouched. The model only sorted the
+    /// ingredient lines and timed the steps; where it skipped one, the plain reader fills in.
+    static func draft(from source: SourceRecipe, ingredients: GeneratedIngredientList?, timings: [GeneratedTiming]) -> RecipeDraft {
+        var draft = PlainTextRecipeParser.draft(from: source)
+        if let ingredients {
+            draft.emoji = firstEmoji(ingredients.dishEmoji) ?? RecipeCover.fallbackEmoji
+            draft.allergens = normalizedAllergens(ingredients.allergens)
+            let mapped = ingredients.ingredients.compactMap(mapIngredient)
+            if mapped.count == source.ingredients.count { draft.ingredients = mapped }
+        }
+        let timed = mapSteps(source.steps, timings: timings)
+        if timed.count == draft.steps.count { draft.steps = timed }
+        return draft
     }
 
     static func mapIngredient(_ g: GeneratedIngredient) -> IngredientDraft? {
@@ -32,27 +45,61 @@ enum RecipeDraftMapper {
         )
     }
 
-    /// Clamps timing and keeps only dependencies on earlier steps, so the result can
-    /// never contain a loop or a reference to a step that doesn't exist. A step that
-    /// continues from the previous one waits for it.
-    static func mapSteps(_ generated: [GeneratedStep]) -> [StepDraft] {
-        let kept = generated.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        let ids = kept.map { _ in UUID() }
-        return kept.enumerated().map { index, g in
-            let duration = min(max(fixSeconds(g.minutes, text: g.text), 1), 600)
-            var earlier = Set(g.after.filter { $0 >= 1 && $0 <= index })
-            if g.continuesFromPreviousStep, index > 0 { earlier.insert(index) }  // step numbers are 1-based
-            return StepDraft(
-                id: ids[index],
-                text: g.text.trimmingCharacters(in: .whitespacesAndNewlines),
-                durationMin: duration,
-                activeMin: min(max(g.handsOnMinutes, 0), duration),
-                equipment: equipment(g.equipment),
-                dependsOn: earlier.sorted().map { ids[$0 - 1] },
-                canHoldMin: min(max(g.canWaitMinutes, 0), 240)
-            )
+    /// Written steps keep the outline's order and timing, unless the step states its own time.
+    static func mapSteps(_ generated: [GeneratedStep], stages: [Stage]) -> [StepDraft] {
+        var drafts: [StepDraft] = []
+        var chain: [UUID] = []
+        for (g, stage) in zip(generated, stages) {
+            let text = clean(g.text)
+            guard !text.isEmpty else { continue }
+            var minutes = stage.minutes
+            if !stage.isAhead, let said = StepTimeReader.minutes(in: text) { minutes = StepTimeReader.reconcile(guess: minutes, said: said) }
+            let id = UUID()
+            // A step alongside the last one waits for what that one waited for; the next step waits for both.
+            let after = stage.alongside ? (drafts.last?.dependsOn ?? []) : chain
+            chain = stage.alongside ? chain + [id] : [id]
+            drafts.append(StepDraft(
+                id: id, text: text, durationMin: minutes,
+                activeMin: stage.hands == stage.minutes ? minutes : min(stage.hands, minutes),
+                equipment: stage.gear, dependsOn: after, canHoldMin: stage.canWait,
+                doneWhen: clean(g.doneWhen), why: stage.why.isEmpty ? "" : clean(g.why),
+                isAhead: stage.isAhead, quickText: stage.isAhead ? clean(g.quickVersion) : "", quickMinutes: stage.isAhead ? stage.quickMinutes : 0
+            ))
         }
+        return drafts
     }
+
+    /// Joins an author's steps with their timing. Clamps the timing and keeps only
+    /// dependencies on earlier steps, so the result can never contain a loop or a reference
+    /// to a step that doesn't exist. A step that continues from the previous one waits for
+    /// it, and a step the model gave no timing for is read from its own words.
+    static func mapSteps(_ texts: [String], timings: [GeneratedTiming]) -> [StepDraft] {
+        let byNumber = Dictionary(timings.map { ($0.number, $0) }, uniquingKeysWith: { first, _ in first })
+        let kept = texts.map(clean).enumerated().filter { !$0.element.isEmpty }
+        let ids = Dictionary(uniqueKeysWithValues: kept.map { ($0.offset + 1, UUID()) })
+        var drafts: [StepDraft] = []
+        for (offset, text) in kept {
+            let number = offset + 1
+            guard let id = ids[number] else { continue }
+            let plain = PlainTextRecipeParser.draft(from: SourceRecipe(title: "", ingredients: [], steps: [text])).steps.first
+            let timing = byNumber[number]
+            var duration = timing.map { fixSeconds($0.minutes, text: text) } ?? plain?.durationMin ?? 5
+            if let said = StepTimeReader.minutes(in: text) { duration = StepTimeReader.reconcile(guess: duration, said: said) }
+            duration = min(max(duration, 1), 1440)
+            var earlier = Set((timing?.after ?? []).filter { $0 >= 1 && $0 < number && ids[$0] != nil })
+            if timing?.continuesFromPreviousStep ?? true, let previous = ids.keys.filter({ $0 < number }).max() { earlier.insert(previous) }
+            let hands = timing?.handsOnMinutes ?? plain?.activeMin ?? duration
+            drafts.append(StepDraft(
+                id: id, text: text, durationMin: duration, activeMin: min(max(hands, 0), duration),
+                equipment: timing.map { equipment($0.equipment) } ?? plain?.equipment,
+                dependsOn: earlier.sorted().compactMap { ids[$0] },
+                canHoldMin: min(max(timing?.canWaitMinutes ?? 0, 0), 240)
+            ))
+        }
+        return PlainTextRecipeParser.markingAhead(drafts)
+    }
+
+    private static func clean(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// The model sometimes copies "30 seconds" as 30 minutes. If the text gives the same
     /// number in seconds, use the minutes it really is.

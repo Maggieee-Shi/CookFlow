@@ -20,8 +20,11 @@ struct CaptureView: View {
     @State private var libraryItem: PhotosPickerItem?
     @Environment(\.dismiss) private var dismiss
 
-    init(generator: any RecipeGenerating) {
-        _model = State(initialValue: CaptureViewModel(generator: generator))
+    /// `pasting`: open ready to paste text, when a link had no written recipe.
+    init(generator: any RecipeGenerating, pasting: Bool = false) {
+        let model = CaptureViewModel(generator: generator)
+        if pasting { model.select(.pasteText) }
+        _model = State(initialValue: model)
     }
 
     private struct ReviewDraft: Identifiable {
@@ -67,7 +70,7 @@ struct CaptureView: View {
                 .padding(.horizontal, DesignTokens.Spacing.lg)
                 .padding(.bottom, DesignTokens.Spacing.sm)
             }
-            .overlay { if model.phase == .drafting { draftingOverlay } }
+            .overlay { if model.phase == .drafting { WorkingOverlay(title: String(localized: "Drafting your recipe…"), message: model.draftingMessage) { model.cancel() } } }
             .navigationTitle("New recipe")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -202,34 +205,6 @@ struct CaptureView: View {
                  : "Apple Intelligence is off, so CookFlow reads pasted recipes line by line. You can fix anything next.")
                 .tokenFont(.footnote)
                 .foregroundStyle(DesignTokens.Color.textSecondary)
-        }
-    }
-
-    private var draftingOverlay: some View {
-        ZStack {
-            DesignTokens.Color.outline.opacity(0.35).ignoresSafeArea()
-            VStack(spacing: DesignTokens.Spacing.md) {
-                Text("🍳")
-                    .font(.system(size: 46))
-                    .frame(width: 96, height: 96)
-                    .sticker(Circle(), fill: DesignTokens.Color.dish1Soft, shadowOffset: 0)
-                    .symbolEffect(.pulse)
-                Text("Drafting your recipe…").tokenFont(.title3).foregroundStyle(DesignTokens.Color.textPrimary)
-                Text(model.draftingMessage)
-                    .tokenFont(.subheadline)
-                    .foregroundStyle(DesignTokens.Color.textSecondary)
-                    .multilineTextAlignment(.center)
-                ProgressView()
-                Button("Cancel") { model.cancel() }
-                    .tokenFont(.body)
-                    .foregroundStyle(DesignTokens.Color.accentPrimary)
-            }
-            .padding(.horizontal, DesignTokens.Spacing.xl)
-            .padding(.vertical, 28)
-            .frame(maxWidth: 300)
-            .sticker(cornerRadius: DesignTokens.Radius.lg, fill: DesignTokens.Color.bgSurface, shadowOffset: 4)
-            .accessibilityElement(children: .contain)
-            .accessibilityAddTraits(.isModal)
         }
     }
 }

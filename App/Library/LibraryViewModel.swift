@@ -77,9 +77,9 @@ final class LibraryViewModel {
         return TonightModel(emojis: recipes.map(\.emoji), dishCount: recipes.count, readyAt: readyAt)
     }
 
-    /// Case- and accent-insensitive match on the title or any ingredient name.
+    /// Case- and accent-insensitive match on any of the names or an ingredient.
     static func matches(_ recipe: Recipe, query: String) -> Bool {
-        recipe.title.localizedStandardContains(query)
+        ([recipe.title] + recipe.searchNames).contains { $0.localizedStandardContains(query) }
             || (recipe.ingredients ?? []).contains { $0.name.localizedStandardContains(query) }
     }
 }

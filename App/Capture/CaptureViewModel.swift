@@ -23,17 +23,17 @@ final class CaptureViewModel {
 
     let generator: any RecipeGenerating
     private let readText: @Sendable (CGImage) async throws -> String
-    private let fetcher: any LinkTextFetching
+    private let pages: any RecipePageReading
     private var running: Task<RecipeDraft?, Never>?
 
     init(
         generator: any RecipeGenerating,
         readText: @escaping @Sendable (CGImage) async throws -> String = { try await TextRecognizer.text(in: $0) },
-        fetcher: any LinkTextFetching = WebPageTextFetcher()
+        pages: any RecipePageReading = RecipePageReader()
     ) {
         self.generator = generator
         self.readText = readText
-        self.fetcher = fetcher
+        self.pages = pages
         source = generator.supportsPhotos ? .dishPhoto : .pasteText
     }
 
@@ -79,13 +79,8 @@ final class CaptureViewModel {
         }
     }
 
-    /// The pasted text, if it's just one link.
-    var pastedLink: URL? {
-        let text = pastedText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.contains(where: \.isWhitespace), let url = URL(string: text),
-              let scheme = url.scheme?.lowercased(), ["http", "https"].contains(scheme), url.host != nil else { return nil }
-        return url
-    }
+    /// The pasted text, if it's a link, alone or with a few words around it.
+    var pastedLink: URL? { RecipePageReader.link(in: pastedText) }
 
     /// Makes a draft from the chosen source. Nil if it failed or was cancelled; the
     /// failure message is in `phase`.
@@ -94,7 +89,7 @@ final class CaptureViewModel {
         phase = .drafting
         let task = Task { () -> RecipeDraft? in
             do {
-                let draft = try await self.draftForCurrentSource()
+                let draft = try await self.draftForCurrentSource().fillingIn()
                 try Task.checkCancellation()
                 self.phase = .editing
                 return draft
@@ -137,11 +132,13 @@ final class CaptureViewModel {
             draft.source = .menu
             return draft
         case .pasteText:
-            let link = pastedLink
-            var text = pastedText
-            if let link { text = try await fetcher.text(from: link) }
-            var draft = aiAvailable ? try await generator.recipe(fromText: text) : PlainTextRecipeParser.parse(text)
-            draft.source = link == nil ? .text : .link
+            // An author's own words are kept; the model only sorts and times them.
+            if let link = pastedLink { return try await generator.recipe(from: pages.recipe(from: link)) }
+            if let source = SourceRecipe(text: pastedText) { return try await generator.recipe(from: source) }
+            guard aiAvailable else { return PlainTextRecipeParser.parse(pastedText) }
+            // Not a full recipe, so the model wrote the rest: it's labelled as untested.
+            var draft = try await generator.recipe(fromText: pastedText)
+            draft.source = .ai
             return draft
         }
     }

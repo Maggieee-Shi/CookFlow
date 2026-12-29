@@ -10,7 +10,12 @@ struct GroceryListCard: View {
 
     let list: ShoppingList
     let grouping: Grouping
+    /// False while the meal is cooking.
+    var canSwap = true
     let onToggle: (GroceryItem) -> Void
+    /// Replace an item, in one dish or (nil) in all of them; or undo that.
+    var onSwap: (GroceryItem, UUID?) -> Void = { _, _ in }
+    var onUndo: (GroceryItem) -> Void = { _ in }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,7 +37,7 @@ struct GroceryListCard: View {
                     if index > 0 { divider }
                     DishHeader(emoji: dish.emoji, title: dish.title)
                     ForEach(dish.items, id: \.self) { item in
-                        row(item, note: note(for: item, in: dish))
+                        row(item, note: note(for: item, in: dish), dish: dish.id)
                     }
                 }
             }
@@ -43,10 +48,24 @@ struct GroceryListCard: View {
 
     private var divider: some View { Divider().overlay(DesignTokens.Color.borderDefault) }
 
-    private func row(_ item: GroceryItem, note: String? = nil) -> some View {
-        ChecklistRow(emoji: list.emoji(for: item), name: item.name, note: note,
-                     amount: AmountFormatter.format(quantity: item.quantity, unit: item.unit, scale: 1),
-                     checked: list.isTicked(item)) { onToggle(item) }
+    private func row(_ item: GroceryItem, note: String? = nil, dish: UUID? = nil) -> some View {
+        let replaced = list.replaced(by: item)
+        let instead = replaced.isEmpty ? nil : String(localized: "Instead of \(replaced.formatted(.list(type: .and)))")
+        return HStack(spacing: 0) {
+            ChecklistRow(emoji: list.emoji(for: item), name: item.name, note: instead ?? note,
+                         amount: AmountFormatter.format(quantity: item.quantity, unit: item.unit, scale: 1),
+                         checked: list.isTicked(item)) { onToggle(item) }
+            if canSwap {
+                Button { replaced.isEmpty ? onSwap(item, dish) : onUndo(item) } label: {
+                    Image(systemName: replaced.isEmpty ? "arrow.triangle.2.circlepath" : "arrow.uturn.backward")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(DesignTokens.Color.accentPrimary)
+                        .frame(width: 44, height: 44)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel(replaced.isEmpty ? "Swap \(item.name)" : "Undo the swap to \(item.name)")
+            }
+        }
     }
 
     /// "Always have" or "Also in Garlic bok choy".

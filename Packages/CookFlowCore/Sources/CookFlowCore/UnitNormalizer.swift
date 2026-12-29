@@ -33,6 +33,9 @@ public enum UnitNormalizer {
         "cl": "cl", "dl": "dl",
         "tsp": "tsp", "teaspoon": "tsp",
         "tbsp": "tbsp", "tbs": "tbsp", "tbl": "tbsp", "tablespoon": "tbsp",
+        // Spoons in the app's other languages, so they add up as well.
+        "大勺": "tbsp", "大匙": "tbsp", "大さじ": "tbsp", "큰술": "tbsp", "muỗng canh": "tbsp", "cda": "tbsp", "c. à s": "tbsp", "el": "tbsp", "cucch": "tbsp", "cucchiaio": "tbsp", "cucchiai": "tbsp", "c. sopa": "tbsp",
+        "小勺": "tsp", "小匙": "tsp", "小さじ": "tsp", "작은술": "tsp", "muỗng cà phê": "tsp", "cdta": "tsp", "c. à c": "tsp", "tl": "tsp", "cucch.no": "tsp", "cucchiaino": "tsp", "cucchiaini": "tsp", "c. chá": "tsp",
         "cup": "cup",
         "fl oz": "fl oz", "fluid ounce": "fl oz",
     ]
@@ -57,6 +60,12 @@ public enum UnitNormalizer {
         let name = nameKey(ingredient)
         if key == name || name.hasSuffix(" " + key) { return nil }
         return key
+    }
+
+    /// The short spelling of a unit of weight or volume; nil if the word isn't one.
+    static func knownUnit(_ word: String) -> String? {
+        let raw = word.lowercased()
+        return aliases[raw] ?? aliases[nameKey(raw)]
     }
 
     public static func measure(quantity: Double, unit: String?, ingredient: String) -> Measure {

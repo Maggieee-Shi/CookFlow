@@ -71,8 +71,11 @@ final class PlanViewModel {
 
     /// The next time the clock shows the picked hour and minute: today, or tomorrow
     /// if that has already gone by.
-    static func serveDate(hourMinuteFrom picked: Date, now: Date, calendar: Calendar = .current) -> Date {
+    /// `keeping`: a later day the cook already chose stays, whatever the time.
+    static func serveDate(hourMinuteFrom picked: Date, now: Date, keeping chosen: Date? = nil, calendar: Calendar = .current) -> Date {
         let parts = calendar.dateComponents([.hour, .minute], from: picked)
+        if let chosen, chosen > now, !calendar.isDate(chosen, inSameDayAs: now),
+           let kept = calendar.date(bySettingHour: parts.hour ?? 19, minute: parts.minute ?? 0, second: 0, of: chosen) { return kept }
         guard let today = calendar.date(bySettingHour: parts.hour ?? 19, minute: parts.minute ?? 0, second: 0, of: now) else { return picked }
         return today > now ? today : calendar.date(byAdding: .day, value: 1, to: today) ?? today
     }
@@ -97,6 +100,25 @@ final class PlanViewModel {
 
     func setServeTime(_ date: Date?, for session: CookSession, context: ModelContext) {
         session.targetServeAt = date
+        try? context.save()
+    }
+
+    // MARK: Do ahead
+
+    /// The same time of day, on the first day that leaves time for the ahead steps.
+    static func laterServeTime(for task: AheadTask, asked: Date?, now: Date, calendar: Calendar = .current) -> Date {
+        let asked = asked ?? calendar.date(bySettingHour: 19, minute: 0, second: 0, of: now) ?? now
+        return calendar.date(byAdding: .day, value: task.daysNeeded(now: now), to: asked) ?? asked
+    }
+
+    func decideAhead(_ decision: AheadChoice.Decision, for task: AheadTask, in session: CookSession, context: ModelContext) {
+        for id in task.stepIDs { session.decide(decision, for: id) }
+        try? context.save()
+    }
+
+    func undecideAhead(for recipe: Recipe, in session: CookSession, context: ModelContext) {
+        let ids = Set(recipe.aheadSteps.map(\.id))
+        session.aheadChoices.removeAll { ids.contains($0.stepID) }
         try? context.save()
     }
 

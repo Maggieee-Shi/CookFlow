@@ -23,6 +23,7 @@ final class MainFlowUITests: XCTestCase {
         app.launch()
 
         // Capture: paste the recipe as text.
+        tap(app.tabBars.buttons["Recipes"])
         tap(app.buttons["Add your first recipe"])
         let text = app.textViews["Recipe text or link"]
         tap(text)

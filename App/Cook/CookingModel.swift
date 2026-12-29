@@ -15,6 +15,9 @@ struct CookingStep: Identifiable, Equatable {
     let plannedEnd: Date
     let durationMin: Int
     let activeMin: Int
+    /// What to see, hear or measure when it's done; empty if the recipe doesn't say.
+    var doneWhen = ""
+    var why = ""
 
     /// "Burner 1", "Rice cooker"; nil when no equipment.
     var equipmentLabel: String? {
@@ -61,15 +64,18 @@ struct CookingSnapshot: Equatable {
             (session.recipes ?? []).flatMap { recipe in recipe.orderedSteps.map { ($0.id, ($0, recipe)) } },
             uniquingKeysWith: { first, _ in first }
         )
+        var notes: [UUID: String] = [:]
+        for recipe in session.recipes ?? [] { notes.merge(SwapNotes.byStep(recipe, session: session)) { first, _ in first } }
         let progress = Dictionary(session.progress.map { ($0.stepID, $0) }, uniquingKeysWith: { _, last in last })
         let steps = session.plan.sorted { ($0.start, $0.end) < ($1.start, $1.end) }.compactMap { planned -> CookingStep? in
             guard let (step, recipe) = byID[planned.stepID] else { return nil }
             let time = StepTime(step, adjustedBy: progress[step.id]?.adjustedMinutes ?? 0)
             return CookingStep(
-                id: step.id, text: step.text, dishTitle: recipe.title, dishEmoji: recipe.emoji,
+                id: step.id, text: [step.isAhead && !step.quickText.isEmpty ? step.quickText : step.text, notes[step.id] ?? ""].filter { !$0.isEmpty }.joined(separator: " "), dishTitle: recipe.title, dishEmoji: recipe.emoji,
                 equipment: step.equipment, equipmentUnit: planned.equipmentUnit,
                 plannedStart: planned.start, plannedEnd: planned.end,
-                durationMin: time.durationMin, activeMin: time.activeMin
+                durationMin: time.durationMin, activeMin: time.activeMin,
+                doneWhen: step.doneWhen, why: step.why
             )
         }
         let current = steps.first { progress[$0.id]?.startedAt != nil && progress[$0.id]?.finishedAt == nil }

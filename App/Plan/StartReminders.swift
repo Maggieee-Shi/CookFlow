@@ -32,7 +32,11 @@ struct StartReminders {
     static func isNotification(_ id: String?) -> Bool { id?.hasPrefix(notificationPrefix) ?? false }
 
     /// "Start cooking: rice, pork belly and bok choy", due when the first step starts.
-    static func draft(for session: CookSession, startAt: Date, serveAt: Date) -> ReminderDraft {
+    /// With `ahead`, "Start ahead: crying tiger steak", due when that has to start.
+    static func draft(for session: CookSession, startAt: Date, serveAt: Date, ahead: AheadTask? = nil) -> ReminderDraft {
+        if let ahead {
+            return ReminderDraft(title: String(localized: "Start ahead: \(ahead.dish)"), notes: ahead.texts.joined(separator: "\n"), dueAt: ahead.startBy)
+        }
         let titles = PlanViewModel.dishes(of: session).map(\.title).formatted(.list(type: .and))
         return ReminderDraft(
             title: String(localized: "Start cooking: \(titles)"),
@@ -41,16 +45,16 @@ struct StartReminders {
         )
     }
 
-    func turnOn(for session: CookSession, startAt: Date, serveAt: Date, context: ModelContext) async throws {
+    func turnOn(for session: CookSession, startAt: Date, serveAt: Date, ahead: AheadTask? = nil, context: ModelContext) async throws {
         guard session.startReminderID == nil else { return }
-        let draft = Self.draft(for: session, startAt: startAt, serveAt: serveAt)
+        let draft = Self.draft(for: session, startAt: startAt, serveAt: serveAt, ahead: ahead)
         var allowed = await store.access() == .granted
         if !allowed, await store.access() == .notDetermined { allowed = (try? await store.requestAccess()) ?? false }
         if allowed {
             session.startReminderID = try await store.addOne(draft, toList: RemindersProvider.listName)
         } else {
             let id = Self.notificationPrefix + session.id.uuidString
-            guard await notifier.schedule(id: id, title: String(localized: "Time to start cooking"), body: draft.title, at: startAt) else { throw Problem.notAllowed }
+            guard await notifier.schedule(id: id, title: String(localized: "Time to start cooking"), body: draft.title, at: ahead?.startBy ?? startAt) else { throw Problem.notAllowed }
             session.startReminderID = id
         }
         try context.save()
@@ -66,16 +70,17 @@ struct StartReminders {
     /// Moves the reminder with the plan. `startAt` nil means it is no longer needed:
     /// cooking has started, ASAP was chosen, or no dishes are left. A reminder the cook
     /// deleted or ticked off in Reminders is not brought back.
-    func sync(_ session: CookSession, startAt: Date?, serveAt: Date?, context: ModelContext, now: Date = Date()) async {
+    func sync(_ session: CookSession, startAt: Date?, serveAt: Date?, ahead: AheadTask? = nil, context: ModelContext, now: Date = Date()) async {
         guard let id = session.startReminderID else { return }
         guard let startAt, let serveAt else {
             try? await turnOff(for: session, context: context)
             return
         }
-        guard startAt > now else { return }
-        let draft = Self.draft(for: session, startAt: startAt, serveAt: serveAt)
+        let draft = Self.draft(for: session, startAt: startAt, serveAt: serveAt, ahead: ahead)
+        let due = ahead?.startBy ?? startAt
+        guard due > now else { return }
         if Self.isNotification(id) {
-            _ = await notifier.schedule(id: id, title: String(localized: "Time to start cooking"), body: draft.title, at: startAt)
+            _ = await notifier.schedule(id: id, title: String(localized: "Time to start cooking"), body: draft.title, at: due)
         } else if await store.access() == .granted, (try? await store.update(id: id, to: draft)) == false {
             session.startReminderID = nil
             try? context.save()
@@ -132,6 +137,7 @@ struct StartReminderSync: ViewModifier {
         struct Meal: Equatable {
             let id: UUID, reminder: String, target: Date?, status: String
             let dishes: [String]
+            let ahead: [String]
         }
         let meals: [Meal]
         let kitchen: [String]
@@ -141,7 +147,8 @@ struct StartReminderSync: ViewModifier {
         content.task(id: key) {
             for session in sessions where session.startReminderID != nil {
                 let preview = Self.preview(session, equipment: equipment)
-                await reminders.sync(session, startAt: preview?.startAt, serveAt: preview?.serveAt, context: context)
+                let ahead = preview.flatMap { AheadPlan.next(for: session, cookingStartsAt: $0.startAt, now: Date()) }
+                await reminders.sync(session, startAt: preview?.startAt, serveAt: preview?.serveAt, ahead: ahead, context: context)
             }
         }
     }
@@ -152,8 +159,9 @@ struct StartReminderSync: ViewModifier {
                 Key.Meal(
                     id: session.id, reminder: session.startReminderID ?? "", target: session.targetServeAt, status: session.statusRaw,
                     dishes: PlanViewModel.dishes(of: session).map { recipe in
-                        recipe.title + recipe.orderedSteps.map { "|\($0.durationMin),\($0.activeMin)" }.joined()
-                    }
+                        recipe.title + recipe.orderedSteps.map { "|\($0.durationMin),\($0.activeMin)\($0.isAhead ? "a" : "")" }.joined()
+                    },
+                    ahead: session.aheadChoices.map { "\($0.stepID)\($0.decision)" }.sorted()
                 )
             },
             kitchen: equipment.map { "\($0.kindRaw)\($0.count)" }.sorted()
@@ -163,6 +171,6 @@ struct StartReminderSync: ViewModifier {
     private static func preview(_ session: CookSession, equipment: [Equipment]) -> TimelinePreview? {
         let dishes = PlanViewModel.dishes(of: session)
         guard session.status == .planned, let target = session.targetServeAt, !dishes.isEmpty else { return nil }
-        return try? TimelinePlanner.preview(recipes: dishes, kitchen: KitchenSetup.kitchen(from: equipment), serveAt: target, now: Date())
+        return try? TimelinePlanner.preview(recipes: dishes, kitchen: KitchenSetup.kitchen(from: equipment), serveAt: target, now: Date(), ahead: session.aheadDecisions)
     }
 }

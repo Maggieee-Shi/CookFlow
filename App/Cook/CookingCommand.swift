@@ -10,6 +10,8 @@ enum CookingCommand: Equatable, Sendable {
     /// Reads the step after this one, without moving on.
     case whatsNext
     case repeatStep
+    /// Reads the reason for this step, and how to tell it's done.
+    case why
     case timeLeft
     case addMinutes(Int)
     case pause
@@ -59,6 +61,9 @@ enum CookingCommandRunner {
         case .repeatStep:
             guard let current = snapshot.current else { return describeNow(snapshot, status: session.status) }
             return describe(current)
+        case .why:
+            guard let current = snapshot.current else { return describeNow(snapshot, status: session.status) }
+            return reason(current)
         case .timeLeft:
             return timeLeft(snapshot, model: model, now: now)
         case .addMinutes(let minutes):
@@ -77,6 +82,14 @@ enum CookingCommandRunner {
         case .stopListening:
             return String(localized: "Hands-free is off.")
         }
+    }
+
+    /// "Because a wet surface steams. It's done when it feels dry."
+    static func reason(_ step: CookingStep) -> String {
+        var parts: [String] = []
+        if !step.why.isEmpty { parts.append(String(localized: "Here's why: \(sentence(step.why))")) }
+        if !step.doneWhen.isEmpty { parts.append(String(localized: "You're done when: \(sentence(step.doneWhen))")) }
+        return parts.isEmpty ? String(localized: "The recipe doesn't give a reason for this step.") : parts.joined(separator: " ")
     }
 
     /// "Red-braised pork belly. Sear the pork. That's about 8 minutes."

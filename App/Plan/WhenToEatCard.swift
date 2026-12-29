@@ -30,7 +30,7 @@ struct WhenToEatCard: View {
                 .accessibilityElement(children: .combine)
             } else {
                 DatePicker(selection: serveTime, displayedComponents: .hourAndMinute) {
-                    Text(isTomorrow ? "Dinner time, tomorrow" : "Dinner time")
+                    Text(dinnerLabel)
                         .tokenFont(.body)
                         .foregroundStyle(DesignTokens.Color.textSecondary)
                 }
@@ -44,6 +44,12 @@ struct WhenToEatCard: View {
         }
         .padding(DesignTokens.Spacing.lg)
         .sticker(cornerRadius: DesignTokens.Radius.lg, fill: DesignTokens.Color.bgSurface)
+    }
+
+    private var dinnerLabel: String {
+        guard isTomorrow, let target = session.targetServeAt else { return String(localized: "Dinner time") }
+        return Calendar.current.isDateInTomorrow(target) ? String(localized: "Dinner time, tomorrow")
+            : String(localized: "Dinner time, \(target.formatted(.dateTime.weekday(.wide)))")
     }
 
     private var tooSoon: some View {
@@ -75,8 +81,8 @@ struct WhenToEatCard: View {
 
     private var reminderDetail: String {
         StartReminders.isNotification(session.startReminderID)
-            ? String(localized: "\(time(preview.startAt)), as a notification")
-            : String(localized: "\(time(preview.startAt)), in Reminders")
+            ? String(localized: "\(DayTime.text(ahead?.startBy ?? preview.startAt, now: now)), as a notification")
+            : String(localized: "\(DayTime.text(ahead?.startBy ?? preview.startAt, now: now)), in Reminders")
     }
 
     // MARK: Choices
@@ -91,7 +97,7 @@ struct WhenToEatCard: View {
 
     private var serveTime: Binding<Date> {
         Binding { session.targetServeAt ?? preview.serveAt } set: {
-            model.setServeTime(PlanViewModel.serveDate(hourMinuteFrom: $0, now: Date()), for: session, context: context)
+            model.setServeTime(PlanViewModel.serveDate(hourMinuteFrom: $0, now: Date(), keeping: waitsForAhead ? session.targetServeAt : nil), for: session, context: context)
         }
     }
 
@@ -102,7 +108,7 @@ struct WhenToEatCard: View {
             Task {
                 do {
                     if on {
-                        try await reminders.turnOn(for: session, startAt: preview.startAt, serveAt: preview.serveAt, context: context)
+                        try await reminders.turnOn(for: session, startAt: preview.startAt, serveAt: preview.serveAt, ahead: ahead, context: context)
                     } else {
                         try await reminders.turnOff(for: session, context: context)
                     }
@@ -113,6 +119,14 @@ struct WhenToEatCard: View {
             }
         }
     }
+
+    /// A day chosen to leave time for overnight steps must survive a new dinner time.
+    private var waitsForAhead: Bool {
+        PlanViewModel.dishes(of: session).contains { recipe in recipe.aheadSteps.contains { session.aheadDecisions[$0.id] != .quick } }
+    }
+
+    /// When the reminder is for: the ahead steps first, then cooking.
+    private var ahead: AheadTask? { AheadPlan.next(for: session, cookingStartsAt: preview.startAt, now: now) }
 
     private var isTomorrow: Bool { session.targetServeAt.map { !Calendar.current.isDate($0, inSameDayAs: now) } ?? false }
     private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }

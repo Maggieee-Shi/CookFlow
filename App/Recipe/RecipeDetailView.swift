@@ -8,6 +8,7 @@ struct RecipeDetailView: View {
     @State private var shareImage: Image?
     @State private var addError: String?
     @State private var isEditing = false
+    @State private var swapping: SwapRequest?
     @Query private var sessions: [CookSession]
     @Environment(\.modelContext) private var context
 
@@ -49,6 +50,9 @@ struct RecipeDetailView: View {
         .sheet(isPresented: $isEditing, onDismiss: { model = RecipeDetailViewModel(recipe: model.recipe) }) {
             RecipeEditorView(recipe: model.recipe)
         }
+        .sheet(item: $swapping) { request in
+            SwapSheet(request: request) { swap, always in model.setSwap(swap, always: always, at: request.id, session: plannedSession, context: context) }
+        }
         .alert("Couldn't add to tonight", isPresented: .constant(addError != nil)) {
             Button("OK") { addError = nil }
         } message: {
@@ -65,12 +69,17 @@ struct RecipeDetailView: View {
 
             HStack(spacing: DesignTokens.Spacing.lg) {
                 if let minutes = model.minutes {
-                    Label("\(minutes) min", systemImage: "clock").labelStyle(CompactLabelStyle())
+                    Label(StepMeta.duration(minutes), systemImage: "clock").labelStyle(CompactLabelStyle())
                 }
                 Label("\(model.recipe.servings) servings", systemImage: "person.2").labelStyle(CompactLabelStyle())
             }
             .tokenFont(.subheadline)
             .foregroundStyle(DesignTokens.Color.textSecondary)
+
+            switch model.origin {
+            case .site, .ai: OriginPill(origin: model.origin)
+            case .starter, .yours: EmptyView()
+            }
 
             addButton
 
@@ -89,7 +98,14 @@ struct RecipeDetailView: View {
             }
             .padding(.top, DesignTokens.Spacing.sm)
 
-            IngredientList(rows: model.ingredientRows)
+            SwappableIngredients(rows: swapRows) { index in
+                let one = model.recipe.orderedIngredients[index]
+                swapping = SwapRequest(
+                    id: index,
+                    ingredient: IngredientDraft(name: one.name, emoji: one.emoji, quantity: one.quantity, unit: one.unit, category: one.category, swaps: one.swaps),
+                    dish: model.recipe.title, scale: model.scale
+                )
+            } onUndo: { model.setSwap(nil, at: $0, session: plannedSession, context: context) }
 
             Text("Steps")
                 .tokenFont(.title3)
@@ -97,11 +113,20 @@ struct RecipeDetailView: View {
                 .accessibilityAddTraits(.isHeader)
                 .padding(.top, DesignTokens.Spacing.sm)
 
-            ForEach(model.stepRows) { StepCard(row: $0) }
+            ForEach(model.stepRows(session: plannedSession)) { StepCard(row: $0) }
         }
         .padding(.horizontal, DesignTokens.Spacing.lg)
         .padding(.top, DesignTokens.Spacing.xl)
         .padding(.bottom, DesignTokens.Spacing.xxl)
+    }
+
+    private var plannedSession: CookSession? { model.isInTonight(sessions) ? RecipeDetailViewModel.tonightSession(in: sessions) : nil }
+
+    private var swapRows: [SwappableIngredients.Row] {
+        zip(model.ingredientRows, model.recipe.orderedIngredients).map { row, one in
+            .init(id: row.id, emoji: row.emoji, name: row.name, amount: AmountFormatter.format(quantity: one.quantity, unit: one.unit, scale: model.scale),
+                  isOptional: one.isOptional, swap: model.swap(for: one, session: plannedSession), scale: model.scale)
+        }
     }
 
     @ViewBuilder private var addButton: some View {
@@ -162,68 +187,83 @@ private struct ServingsStepper: View {
     }
 }
 
-/// Outlined card of ingredient rows with emoji stickers. Figma: Ingredients.
-struct IngredientList: View {
-    let rows: [RecipeDetailViewModel.IngredientRow]
-
-    var body: some View {
-        VStack(spacing: 0) {
-            ForEach(rows) { row in
-                HStack(spacing: DesignTokens.Spacing.md) {
-                    Text(row.emoji)
-                        .font(.system(size: 17))
-                        .frame(width: 32, height: 32)
-                        .sticker(Circle(), fill: DesignTokens.Color.bgSurfaceSecondary, outlineWidth: 1.5, shadowOffset: 0)
-                        .accessibilityHidden(true)
-                    Text(row.name)
-                        .tokenFont(.body)
-                        .foregroundStyle(DesignTokens.Color.textPrimary)
-                    Spacer(minLength: DesignTokens.Spacing.sm)
-                    Text(row.amount)
-                        .tokenFont(.subheadline)
-                        .foregroundStyle(DesignTokens.Color.textSecondary)
-                        .multilineTextAlignment(.trailing)
-                }
-                .padding(.horizontal, DesignTokens.Spacing.lg)
-                .padding(.vertical, DesignTokens.Spacing.md)
-                .accessibilityElement(children: .combine)
-                if row.id != rows.last?.id {
-                    Rectangle().fill(DesignTokens.Color.borderDefault).frame(height: 1)
-                }
-            }
-        }
-        .sticker(cornerRadius: DesignTokens.Radius.md, fill: DesignTokens.Color.bgSurface)
-    }
-}
-
-/// Numbered step with its timing. Figma: Step Card.
+/// Numbered step with its timing, how to tell it's done, and why it matters.
+/// Figma: step card on Screen/RecipeCheck.
 struct StepCard: View {
     let row: RecipeDetailViewModel.StepRow
 
     var body: some View {
-        HStack(alignment: .top, spacing: DesignTokens.Spacing.md) {
-            Text("\(row.number)")
-                .tokenFont(.subheadline)
-                .foregroundStyle(DesignTokens.Color.accentPrimary)
-                .frame(width: 28, height: 28)
-                .sticker(Circle(), fill: DesignTokens.Color.accentSoft, outlineWidth: 1.5, shadowOffset: 0)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 6) {
-                Text(row.text)
-                    .tokenFont(.body)
-                    .foregroundStyle(DesignTokens.Color.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: DesignTokens.Spacing.sm) {
+                Text("\(row.number)")
+                    .tokenFont(.subheadline)
+                    .foregroundStyle(DesignTokens.Color.accentPrimary)
+                    .frame(width: 28, height: 28)
+                    .background(DesignTokens.Color.accentSoft, in: Circle())
                 Text(row.meta)
                     .tokenFont(.footnote)
                     .foregroundStyle(DesignTokens.Color.textSecondary)
+                Spacer(minLength: 0)
+                if row.isAhead { TagPill(text: String(localized: "Do ahead")) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(row.text)
+                .tokenFont(.body)
+                .foregroundStyle(DesignTokens.Color.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+            StepReasons(doneWhen: row.doneWhen, why: row.why)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.leading)
         .padding(.horizontal, DesignTokens.Spacing.lg)
         .padding(.vertical, DesignTokens.Spacing.md)
         .sticker(cornerRadius: DesignTokens.Radius.md, fill: DesignTokens.Color.bgSurface)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Step \(row.number). \(row.text). \(row.meta)")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+    }
+
+    private var spoken: String {
+        let text = row.text.trimmingCharacters(in: CharacterSet(charactersIn: ".。 "))
+        var parts = [String(localized: "Step \(row.number). \(text). \(row.meta)")]
+        if row.isAhead { parts.append(String(localized: "Do ahead")) }
+        if !row.doneWhen.isEmpty { parts.append(String(localized: "Done when: \(row.doneWhen)")) }
+        if !row.why.isEmpty { parts.append(String(localized: "Why: \(row.why)")) }
+        return parts.joined(separator: ". ")
+    }
+}
+
+/// "Done when: …" and "Why: …" under a step.
+struct StepReasons: View {
+    let doneWhen: String
+    let why: String
+
+    var body: some View {
+        if !doneWhen.isEmpty {
+            Text("Done when: \(doneWhen)")
+                .tokenFont(.subheadline)
+                .foregroundStyle(DesignTokens.Color.accentHighlight)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        if !why.isEmpty {
+            Text("Why: \(why)")
+                .tokenFont(.footnote)
+                .foregroundStyle(DesignTokens.Color.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// A small green label: "Do ahead", "From Serious Eats".
+struct TagPill: View {
+    let text: String
+    var fill = DesignTokens.Color.accentHighlightSoft
+
+    var body: some View {
+        Text(text)
+            .tokenFont(.caption)
+            .foregroundStyle(DesignTokens.Color.textPrimary)
+            .padding(.horizontal, DesignTokens.Spacing.md)
+            .padding(.vertical, DesignTokens.Spacing.xs)
+            .background(fill, in: Capsule())
     }
 }
 

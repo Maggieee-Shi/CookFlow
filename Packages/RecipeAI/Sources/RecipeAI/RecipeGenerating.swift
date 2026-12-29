@@ -13,6 +13,12 @@ public protocol RecipeGenerating: Sendable {
     func recipe(from image: CGImage?, note: String?) async throws -> RecipeDraft
     /// Drafts a recipe from text: a pasted recipe, a menu's text, or a description.
     func recipe(fromText text: String) async throws -> RecipeDraft
+    /// Prepares an author's recipe for cooking: sorts its ingredients and times its steps,
+    /// keeping the author's words. Works without the model too, less precisely.
+    func recipe(from source: SourceRecipe) async throws -> RecipeDraft
+    /// Suggests something common to use instead of `ingredient` in `dish`; marked `isAI`,
+    /// because nobody has checked it. Nil if it has no useful idea.
+    func swap(for ingredient: IngredientDraft, in dish: String) async throws -> IngredientSwap?
 }
 
 public enum RecipeAIError: Error, Sendable, Hashable {
@@ -68,6 +74,17 @@ public struct MockRecipeGenerator: RecipeGenerating {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw RecipeAIError.nothingToDraft }
         if delay > .zero { try await Task.sleep(for: delay) }
         return try result.get()
+    }
+
+    public func recipe(from source: SourceRecipe) async throws -> RecipeDraft {
+        guard source.isComplete else { throw RecipeAIError.nothingToDraft }
+        if delay > .zero { try await Task.sleep(for: delay) }
+        return PlainTextRecipeParser.draft(from: source)
+    }
+
+    public func swap(for ingredient: IngredientDraft, in dish: String) async throws -> IngredientSwap? {
+        guard isAvailable else { throw RecipeAIError.unavailable }
+        return IngredientSwap(parts: [.init("Lemon juice", ingredient.quantity, ingredient.unit)], effect: "Sharper", isAI: true)
     }
 
     /// Red-braised pork belly, as the model might draft it.

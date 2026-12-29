@@ -15,7 +15,7 @@ struct CookingReplanner {
     /// off a step. Without it the plan never moves earlier than it already is.
     func replan(_ session: CookSession, kitchen: Kitchen, aimingFor target: Date? = nil, now: Date) {
         let adjusted = session.adjustedMinutes
-        let steps = (session.recipes ?? []).flatMap { $0.schedulerSteps(adjusted: adjusted) }
+        let steps = (session.recipes ?? []).flatMap { $0.schedulerSteps(adjusted: adjusted, ahead: session.aheadDecisions) }
         guard !steps.isEmpty, var old = Self.plan(from: session.plan) else { return }
         if let target { old = Plan(steps: old.steps, startAt: old.startAt, serveAt: min(target, old.serveAt)) }
         guard let new = try? scheduler.replan(
@@ -32,7 +32,7 @@ struct CookingReplanner {
     func originalServeAt(_ session: CookSession, kitchen: Kitchen) -> Date? {
         if let target = session.targetServeAt { return target }
         guard let firstStart = session.progress.compactMap(\.startedAt).min() else { return nil }
-        let steps = (session.recipes ?? []).flatMap { $0.schedulerSteps() }
+        let steps = (session.recipes ?? []).flatMap { $0.schedulerSteps(ahead: session.aheadDecisions) }
         return (try? scheduler.plan(steps: steps, kitchen: kitchen, serveAt: nil, now: firstStart))?.serveAt
     }
 

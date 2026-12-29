@@ -14,6 +14,7 @@ struct PlanView: View {
     @Environment(\.modelContext) private var context
     @State private var model = PlanViewModel()
     @State private var isPicking = false
+    @State private var swapping: SwapItem?
     @State private var isShowingPantry = false
     @State private var grouping = GroceryListCard.Grouping.total
     @State private var sender = GrocerySendViewModel()
@@ -55,8 +56,23 @@ struct PlanView: View {
                             } onClear: {
                                 try? ShoppingList.clear(session: session, context: context)
                             }
-                            GroceryListCard(list: list, grouping: grouping) { item in
+                            GroceryListCard(list: list, grouping: grouping, canSwap: session.status == .planned) { item in
                                 try? ShoppingList.setToBuy(item.name, !list.isTicked(item), session: session, context: context)
+                            } onSwap: { item, dish in
+                                swapping = SwapItem(sources: ShoppingList.sources(of: item, session: session, dish: dish), item: item)
+                            } onUndo: { list.undoSwap($0, session: session, context: context) }
+                            ForEach(list.leftOut, id: \.ingredient.persistentModelID) { recipe, ingredient in
+                                HStack {
+                                    Text("\(ingredient.name): left out of \(recipe.title)").tokenFont(.footnote).foregroundStyle(DesignTokens.Color.textSecondary)
+                                    Spacer(minLength: DesignTokens.Spacing.sm)
+                                    if session.status == .planned {
+                                        Button("Undo") { MealSwaps.set(nil, for: ingredient, in: recipe, session: session, context: context) }
+                                            .tokenFont(.subheadline)
+                                            .foregroundStyle(DesignTokens.Color.accentPrimary)
+                                            .frame(minWidth: 44, minHeight: 44)
+                                            .accessibilityLabel("Go back to \(ingredient.name)")
+                                    }
+                                }
                             }
                             AlwaysHaveRow(count: list.stapleItems.count) { isShowingPantry = true }
                         }
@@ -79,6 +95,16 @@ struct PlanView: View {
                 if let url { openURL(url); sender.clear() }
             }
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(item: $swapping) { swap in
+                SwapSheet(request: swap.request) { chosen, always in
+                    for (recipe, ingredient) in swap.sources {
+                        // The amounts were for the whole list; each dish gets its share.
+                        let share = swap.item.quantity > 0 ? ingredient.quantity / swap.item.quantity : 1
+                        let own = IngredientSwap(parts: chosen.parts.map { .init($0.name, $0.quantity * share, $0.unit) }, effect: chosen.effect, isAI: chosen.isAI)
+                        MealSwaps.set(own, always: always, for: ingredient, in: recipe, session: session, context: context)
+                    }
+                }
+            }
             .sheet(isPresented: $isShowingPantry) {
                 PantrySheet(session: session)
             }
@@ -87,6 +113,18 @@ struct PlanView: View {
                     try? model.applyPicks(from: recipes, sessions: sessions, context: context)
                 }
             }
+        }
+    }
+
+    /// A shopping list item to replace, with the dishes that need it.
+    private struct SwapItem: Identifiable {
+        let id = UUID()
+        let sources: [(recipe: Recipe, ingredient: Ingredient)]
+        let item: GroceryItem
+
+        @MainActor var request: SwapRequest {
+            SwapRequest(id: 0, ingredient: IngredientDraft(name: item.name, quantity: item.quantity, unit: item.unit, category: item.aisle, swaps: []),
+                        dish: sources.first?.recipe.title ?? "", scale: 1)
         }
     }
 

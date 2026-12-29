@@ -74,9 +74,9 @@ enum TimelinePlanner {
     /// Plans `recipes` together in `kitchen`, served at `serveAt` (or starting `now`).
     @MainActor
     static func preview(
-        recipes: [Recipe], kitchen: Kitchen, serveAt: Date?, now: Date, scheduler: any Scheduling = CookScheduler()
+        recipes: [Recipe], kitchen: Kitchen, serveAt: Date?, now: Date, ahead: [UUID: AheadChoice.Decision] = [:], scheduler: any Scheduling = CookScheduler()
     ) throws(TimelineProblem) -> TimelinePreview {
-        let steps = recipes.flatMap { $0.schedulerSteps() }
+        let steps = recipes.flatMap { $0.schedulerSteps(ahead: ahead) }
         let plan: Plan
         do {
             plan = try scheduler.plan(steps: steps, kitchen: kitchen, serveAt: serveAt, now: now)
@@ -85,6 +85,7 @@ enum TimelinePlanner {
         } catch {
             throw TimelineProblem(message: String(localized: "Couldn't plan tonight: \(error.localizedDescription)"))
         }
+        let hands = Dictionary(uniqueKeysWithValues: steps.map { ($0.id, $0.activeMin) })
         let placed = Dictionary(uniqueKeysWithValues: plan.steps.map { ($0.stepID, $0) })
         let lanes = recipes.map { recipe in
             TimelinePreview.Lane(
@@ -93,7 +94,7 @@ enum TimelinePlanner {
                     guard let p = placed[step.id] else { return nil }
                     return TimelinePreview.Bar(
                         id: step.id, label: shortLabel(step.text), start: p.start, end: p.end,
-                        handsOnEnd: p.start.addingTimeInterval(TimeInterval(step.activeMin * 60))
+                        handsOnEnd: p.start.addingTimeInterval(TimeInterval((hands[step.id] ?? 0) * 60))
                     )
                 }
                 .sorted { $0.start < $1.start }
