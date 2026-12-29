@@ -40,7 +40,9 @@ struct DishSplitter {
         if isKnown(text) { return true }
         if DishName.isCompact(text) {
             let key = DishName.key(text)
-            return key.count >= 4 && !isIngredient(text) || key.count >= 2 && !isIngredient(text) && key.contains(Self.cooked)
+            // "西红柿炒鸡蛋" and "糖醋排骨" end in an ingredient, but say what is done to it.
+            if key.count >= 3, key.contains(Self.style), !key.contains(/[酱醬油粉料汁醋]$/) { return true }
+            return !isIngredient(text) && (key.count >= 3 || key.count == 2 && key.contains(Self.cooked))
         }
         let words = text.split(separator: " ").map(String.init)
         // "Pizza" is a dish; "rice" alone is what goes with one ("red beans and rice").
@@ -56,6 +58,10 @@ struct DishSplitter {
     private static var maybe: Regex<Substring> { /\s*[和跟与與]\s*|\s+(?:and|&)\s+/.ignoresCase() }
     /// How a dish was cooked, or what it was made into.
     private static var cooked: Regex<Substring> { /[炒爆烧燒煮蒸煎炸拌焖燜炖燉烤煲涮卤滷腌醃溜熘扒焗汤湯饭飯面麵粥饼餅羹锅鍋丁丝絲粉]/ }
+    /// Ways of cooking and flavours that make a dish of what follows or comes before.
+    private static var style: Regex<Substring> {
+        /[炒爆烧炖焖煎炸烤煸烩煨溜熘卤焗]|清蒸|粉蒸|水煮|白灼|白切|凉拌|糖醋|宫保|鱼香|麻辣|香辣|酸辣|蒜蓉|蒜香|葱油|干锅|可乐|啤酒|椒盐|剁椒|手撕|孜然|咖喱|黑椒|三杯|酱香|柠檬|口水|京酱|豉汁|回锅|拍黄瓜/
+    }
     private static var oneWordDishes: Regex<Substring> {
         /tacos?|burgers?|risotto|dumplings|pizza|lasagn[ae]|ramen|omelette|carbonara|ratatouille|paella|goulash|chili|meatballs|pancakes|pho/
     }

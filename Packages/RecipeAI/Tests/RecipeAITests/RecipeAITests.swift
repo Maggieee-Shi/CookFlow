@@ -66,6 +66,13 @@ struct RecipeDraftMapperTests {
         #expect(draft.source == .link && draft.sourceName == "Example" && draft.sourceURL == "https://example.com/stew" && draft.servings == 4)
     }
 
+    @Test("units are in the language of the ingredient")
+    func units() {
+        let unit = { (name: String, unit: String) in RecipeDraftMapper.mapIngredient(ingredient(name, "", 1, unit, .pantry))?.unit }
+        #expect(unit("生抽", "Tablespoons") == "大勺" && unit("鸡蛋", "pieces") == "个" && unit("牛肉", "g") == "g" && unit("盐", "") == nil)
+        #expect(unit("Soy sauce", "tablespoons") == "tablespoons")
+    }
+
     @Test("hands-on time never exceeds the step, and minutes stay in range")
     func clampsTiming() {
         let steps = RecipeDraftMapper.mapSteps(["A", "B", "C"], timings: [timing(1, 5, hands: 30), timing(2, 0, hands: -4), timing(3, 9_999)])

@@ -96,7 +96,7 @@ struct KitchenVoiceTests {
 /// Reads the translations inside the built app.
 @Suite("Translations")
 struct TranslationTests {
-    static let translated = VoiceLanguage.allCases.filter { $0 != .english }
+    static let translated = [VoiceLanguage.chineseSimplified]
 
     private func texts(_ table: String, _ language: VoiceLanguage) throws -> [String: String] {
         let url = try #require(Bundle.main.url(forResource: table, withExtension: "strings", subdirectory: nil, localization: language.rawValue))
@@ -112,11 +112,13 @@ struct TranslationTests {
         }.sorted()
     }
 
+    @Test("the app comes in English and mainland Chinese, nothing else")
+    func shipped() { #expect(Set(Bundle.main.localizations).subtracting(["Base"]) == ["en", "zh-Hans"]) }
+
     @Test("every text is translated, with the same values filled in", arguments: translated)
     func complete(language: VoiceLanguage) throws {
         let all = try texts("Localizable", language)
         #expect(all.count > 300)
-        #expect(try Set(all.keys) == Set(texts("Localizable", .german).keys))
         for (english, translation) in all { #expect(placeholders(english) == placeholders(translation), "\(english)") }
     }
 

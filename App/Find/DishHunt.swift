@@ -14,6 +14,8 @@ struct DishRequest: Hashable {
     var waiting: [RecipeToCheck] = []
 
     init(words: String, dishes: [String]? = nil, seen: Set<String> = [], waiting: [RecipeToCheck] = []) {
+        // One spelling for the title, the search and the AI.
+        let words = AppLanguage.current.inOwnCharacters(words)
         self.words = words
         self.dishes = dishes ?? DishSplitter().dishes(in: words)
         self.seen = seen

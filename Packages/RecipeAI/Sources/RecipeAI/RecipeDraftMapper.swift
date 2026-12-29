@@ -39,7 +39,7 @@ enum RecipeDraftMapper {
     static func mapIngredient(_ g: GeneratedIngredient) -> IngredientDraft? {
         let name = g.name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return nil }
-        let unit = g.unit.trimmingCharacters(in: .whitespacesAndNewlines)
+        let unit = unit(g.unit.trimmingCharacters(in: .whitespacesAndNewlines), for: name)
         return IngredientDraft(
             name: name,
             emoji: firstEmoji(g.emoji) ?? "",
@@ -49,6 +49,18 @@ enum RecipeDraftMapper {
             isOptional: g.optional
         )
     }
+
+    /// The model writes "鸡蛋 2 pieces"; next to a Chinese name the unit is Chinese too.
+    private static func unit(_ unit: String, for name: String) -> String {
+        guard name.contains(/\p{Han}/) else { return unit }
+        let word = unit.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        return chineseUnits[word] ?? (word.hasSuffix("s") ? chineseUnits[String(word.dropLast())] : nil) ?? unit
+    }
+
+    private static let chineseUnits = [
+        "tablespoon": "大勺", "tbsp": "大勺", "teaspoon": "小勺", "tsp": "小勺", "cup": "杯", "piece": "个", "whole": "个", "clove": "瓣", "slice": "片",
+        "stalk": "根", "stick": "根", "bunch": "把", "handful": "把", "pinch": "撮", "can": "罐", "pack": "包", "packet": "包", "bowl": "碗", "gram": "g", "milliliter": "ml",
+    ]
 
     /// Written steps keep the outline's order and timing, unless the step states its own time.
     static func mapSteps(_ generated: [GeneratedStep], stages: [Stage]) -> [StepDraft] {

@@ -1,7 +1,6 @@
 import XCTest
 
 /// Plans and cooks in Chinese, to catch text that is missing or doesn't fit.
-/// Traditional: TEST_RUNNER_LANGUAGES="zh-Hant" xcodebuild test …
 @MainActor
 final class LanguageUITests: XCTestCase {
     private struct Catalog: Decodable {

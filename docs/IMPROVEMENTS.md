@@ -242,13 +242,14 @@ No "Search the web" or "Write one with AI" to choose from. For each dish, in thi
 3. The AI writes one, labelled "Written by AI, not tested".
 
 - The on-device AI can't search the web by itself, so the app does it. It reads DuckDuckGo's results page, which has no official interface for this and could change; then step 3 takes over.
-- Chinese is searched in Traditional characters and with Taiwan's names (紅蘿蔔 for 胡萝卜), then shown in the app's characters. Many mainland sites block apps or have no readable recipe (Xiachufang, Meishi China); they are left alone. Most Chinese recipes come from icook.tw.
+- Chinese recipes come from mainland China (decided Dec 28). The app asks Douguo (豆果美食) first, through the site's own search and its mobile pages, which its robots.txt allows; then DuckDuckGo, leaving out .tw and .hk sites and pages in Traditional characters. Xiachufang, Meishi China and Xiangha turn apps away or have no readable recipe, so they are left alone.
+- Douguo's recipes are written by home cooks: some are loose about amounts, and recipes built on a ready-made packet are skipped.
 - Chinese amounts and step times are read from the text itself. The small model dropped ingredients and gave every step 10 minutes.
-- Commas, "还有" and "also" always separate dishes. "和" and "and" do only when both sides are dishes. "It's one dish" undoes a wrong split.
+- Commas, "还有" and "also" always separate dishes. "和" and "and" do only when both sides are dishes; checked with every pair of 48 common mainland dishes. "It's one dish" undoes a wrong split.
 
 ## 10.2 Language
 
-English and Chinese only; the other nine translations stay in the project, unused. The app follows the iPhone if it is in Chinese, and is in English otherwise. A saved recipe is not translated when the language changes.
+English and mainland Chinese only. The screen texts for the other nine languages were removed (they are in git history); starter recipes and voice words for them stay in the project, unused. The app starts in Chinese on any Chinese iPhone, Traditional too, and in English otherwise. Traditional characters typed or spoken are read as Simplified. A saved recipe is not translated when the language changes.
 
 ## 10.3 Flow
 

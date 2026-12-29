@@ -44,31 +44,51 @@ struct DishSplitterTests {
     func split(sentence: String, dishes: [String]) {
         #expect(DishSplitter().dishes(in: sentence) == dishes)
     }
+
+    /// Dishes cooked at home all over mainland China. Any two of them are two dishes.
+    static let common = [
+        "西红柿炒鸡蛋", "麻婆豆腐", "红烧肉", "糖醋排骨", "宫保鸡丁", "鱼香肉丝", "可乐鸡翅", "酸辣土豆丝", "蒜蓉西兰花", "回锅肉", "水煮鱼", "水煮牛肉", "凉拌黄瓜", "拍黄瓜", "口水鸡",
+        "剁椒鱼头", "小炒肉", "酸菜鱼", "大盘鸡", "糖醋里脊", "手撕包菜", "清蒸鲈鱼", "白灼虾", "红烧茄子", "地三鲜", "干煸豆角", "青椒肉丝", "土豆炖牛肉", "番茄牛腩", "京酱肉丝", "蚂蚁上树",
+        "葱爆羊肉", "啤酒鸭", "油焖大虾", "皮蛋豆腐", "紫菜蛋花汤", "扬州炒饭", "炸酱面", "蛋炒饭", "蒜蓉生菜", "虾仁滑蛋", "冬瓜排骨汤", "小鸡炖蘑菇", "梅菜扣肉", "黄焖鸡", "辣子鸡", "白切鸡", "葱油拌面",
+    ]
+
+    @Test("two common dishes are two, one is one", arguments: common)
+    func pairs(dish: String) {
+        #expect(DishSplitter().dishes(in: "我想吃\(dish)") == [dish])
+        for other in Self.common where other != dish {
+            #expect(DishSplitter().dishes(in: "我想吃\(dish)和\(other)") == [dish, other])
+        }
+    }
+
+    @Test("ingredients joined by 和 stay together", arguments: ["牛肉和西兰花", "青椒和五花肉", "韭菜和鸡蛋饺子", "豆腐和蘑菇汤", "米饭和鸡蛋", "生抽和老抽", "番茄和牛肉炖土豆"])
+    func together(dish: String) { #expect(DishSplitter().dishes(in: "我想吃\(dish)") == [dish]) }
 }
 
 @Suite("App language")
 struct AppLanguageTests {
     @Test("the language something was typed in", arguments: [
-        ("葱爆牛肉", AppLanguage.chineseSimplified), ("beef stew", .english), ("我想做 pizza", .chineseSimplified),
+        ("葱爆牛肉", AppLanguage.chinese), ("beef stew", .english), ("我想做 pizza", .chinese),
     ])
     func typed(text: String, language: AppLanguage) { #expect(AppLanguage.typed(text) == language) }
 
     @Test("other languages aren't mistaken for either", arguments: ["カレーライス", "불고기", "phở bò", "12", ""])
     func neither(text: String) { #expect(AppLanguage.typed(text) == nil) }
 
-    @Test("Chinese is offered in the characters this iPhone uses, English otherwise")
-    func other() {
-        #expect(AppLanguage.english.other(preferred: ["en-US"]) == .chineseSimplified)
-        #expect(AppLanguage.english.other(preferred: ["en-US", "zh-Hant-TW"]) == .chineseTraditional)
-        #expect(AppLanguage.chineseTraditional.other(preferred: ["zh-Hant-TW"]) == .english)
-        #expect(AppLanguage(localization: "de") == .english)
+    @Test("two languages, whatever the iPhone is set to", arguments: [("zh-Hant-TW", AppLanguage.chinese), ("zh-Hans", .chinese), ("en-GB", .english), ("de", .english)])
+    func named(localization: String, language: AppLanguage) { #expect(AppLanguage(localization: localization) == language) }
+
+    @Test("pages from outside the mainland are recognised by their characters")
+    func traditional() {
+        #expect(AppLanguage.isTraditional("大火爆香蔥段，下牛肉翻炒至變色。"))
+        #expect(!AppLanguage.isTraditional("大火爆香葱段，下牛肉翻炒至变色。"))
+        #expect(!AppLanguage.isTraditional("Brown the beef for 10 minutes."))
     }
 
     @Test("texts and dates can be read in either language")
     func texts() {
-        #expect(String(localized: "Cook", table: nil, bundle: AppLanguage.chineseSimplified.bundle, locale: AppLanguage.chineseSimplified.locale, comment: nil) != "Cook")
+        #expect(String(localized: "Cook", table: nil, bundle: AppLanguage.chinese.bundle, locale: AppLanguage.chinese.locale, comment: nil) != "Cook")
         #expect(AppLanguage.english.inOwnCharacters("酱油") == "酱油")
-        #expect(AppLanguage.chineseTraditional.inOwnCharacters("酱油") == "醬油")
+        #expect(AppLanguage.chinese.inOwnCharacters("醬油") == "酱油")
     }
 }
 
@@ -164,22 +184,41 @@ struct DishSearchTests {
 
     @Test("the web is searched in the app's language")
     func web() {
-        func words(_ dish: String, _ app: AppLanguage) -> [String?] { WebRecipeSearch.searches(for: dish, app: app).map { $0.query()?.removingPercentEncoding } }
-        #expect(words("crying tiger", .english) == ["q=crying tiger recipe", "q=how to make crying tiger"])
-        #expect(words("葱爆牛肉", .chineseSimplified).first == "q=蔥爆牛肉 食譜")
-        #expect(words("胡萝卜炒肉", .chineseSimplified).first == "q=紅蘿蔔炒肉 食譜")
+        #expect(WebRecipeSearch.sources(for: "crying tiger", app: .english) == [.web("crying tiger recipe"), .web("how to make crying tiger")])
+        #expect(WebRecipeSearch.sources(for: "葱爆牛肉", app: .chinese) == [.douguo("葱爆牛肉"), .web("葱爆牛肉 做法")])
+        #expect(WebRecipeSearch.sources(for: "beef stew", app: .chinese) == [.web("beef stew 做法")])
+        #expect(WebRecipeSearch.Source.douguo("葱爆牛肉").url?.absoluteString.removingPercentEncoding == "https://m.douguo.com/caipu/葱爆牛肉")
     }
 
-    @Test("a page is used when it has a whole recipe for the dish in the app's language, in its characters")
+    @Test("a page is used when it has a whole recipe for the dish, in the app's language and from the mainland")
     func usable() throws {
-        let page = SourceRecipe(title: "【食譜】蔥爆牛肉", servings: 2, ingredients: ["牛肉 300克", "蔥 3根", "醬油 1大匙"], steps: ["牛肉切絲，醃十分鐘。", "大火爆香蔥段，下牛肉翻炒。"], url: URL(string: "https://example.com/1"), siteName: "example.com")
-        let found = try #require(WebRecipeSearch.usable(page, for: "葱爆牛肉", app: .chineseSimplified))
-        #expect(found.title == "葱爆牛肉" && found.ingredients[2] == "酱油 1大匙" && found.steps[1].hasPrefix("大火爆香葱段"))
+        let page = SourceRecipe(title: "葱爆牛肉少油版|又饱又瘦#旅行中的美味#", servings: 2, ingredients: ["【腌制部分】 :", "牛肉 300克", "大葱 半根", "生抽 1汤匙"], steps: ["牛肉切丝，腌十分钟。", "大火爆香葱段，下牛肉翻炒。", "像这样。"], url: URL(string: "https://m.douguo.com/cookbook/1.html"), siteName: "m.douguo.com")
+        let found = try #require(WebRecipeSearch.usable(page, for: "葱爆牛肉", app: .chinese))
+        #expect(found.title == "葱爆牛肉" && found.ingredients.count == 3 && found.steps.count == 2 && found.siteName == "豆果美食")
         #expect(WebRecipeSearch.usable(page, for: "葱爆牛肉", app: .english) == nil)
-        #expect(WebRecipeSearch.usable(page, for: "麻婆豆腐", app: .chineseSimplified) == nil)
-        var short = page
-        short.steps = ["炒熟。"]
-        #expect(WebRecipeSearch.usable(short, for: "葱爆牛肉", app: .chineseSimplified) == nil)
+        #expect(WebRecipeSearch.usable(page, for: "麻婆豆腐", app: .chinese) == nil)
+        var other = page
+        other.ingredients.append("料理包")
+        #expect(WebRecipeSearch.usable(other, for: "葱爆牛肉", app: .chinese) == nil)
+        other.ingredients = page.ingredients
+        other.steps = ["牛肉切絲，醃十分鐘。", "大火爆香蔥段，下牛肉翻炒。"]
+        #expect(WebRecipeSearch.usable(other, for: "葱爆牛肉", app: .chinese) == nil)
+        other.steps = ["炒熟。"]
+        #expect(WebRecipeSearch.usable(other, for: "葱爆牛肉", app: .chinese) == nil)
+    }
+
+    @Test("Douguo's results are taken plainest name first, without other dishes")
+    func douguo() throws {
+        let row = { (id: Int, name: String) in "<a class=\"x\" href=\"/cookbook/\(id).html\"><img src=\"a.jpg\" alt=\"\(name)的做法\"><p>胡萝卜 猪肉</p></a>" }
+        let html = row(1, "#春日露营#玉米豌豆胡萝卜炒肉") + row(2, "胡萝卜炒鸡蛋") + row(3, "#夏日#胡萝卜炒肉丝") + row(4, "胡萝卜炒肉（奶奶的味道版）")
+        let links = WebRecipeSearch.douguoLinks(html: html, url: try #require(URL(string: "https://m.douguo.com/caipu/x")), dish: "胡萝卜炒肉")
+        #expect(links.map(\.path) == ["/cookbook/4.html", "/cookbook/3.html", "/cookbook/1.html"])
+    }
+
+    @Test("steps numbered on one line are taken apart")
+    func numbered() {
+        #expect(RecipePageReader.numbered("1、牛肉放1汤匙料酒；抓匀。2、爆香葱段。3、下牛肉翻炒。") == ["牛肉放1汤匙料酒；抓匀。", "爆香葱段。", "下牛肉翻炒。"])
+        #expect(RecipePageReader.numbered("Mix 1. Then bake.") == ["Mix 1. Then bake."])
     }
 
     @Test("a site's list of recipes leads to the ones for the dish")

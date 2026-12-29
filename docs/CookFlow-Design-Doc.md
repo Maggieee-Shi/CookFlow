@@ -324,7 +324,7 @@ v1 has no server at all: the AI runs on the phone and groceries leave the app as
 
 | Layer | Choice |
 | --- | --- |
-| App languages | English and Chinese (Simplified, Traditional) for now, decided Dec 28. Everything on screen is in one language; the cook can switch on the Cook tab |
+| App languages | English and mainland Chinese (Simplified) only, decided Dec 28. Recipes are searched in the same two languages. Everything on screen is in one language; the cook can switch on the Cook tab |
 | Finding a dish | One way, no choice of source: saved or CookFlow recipe, else a real recipe from the web prepared by the on-device AI, else one the AI writes, labelled |
 | Language | Swift 6, strict concurrency (async/await, actors) |
 | UI | SwiftUI (iOS 27 target), UIKit only where needed (camera scanner) |

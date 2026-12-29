@@ -44,7 +44,7 @@ struct TonightTimelineView: View {
                             .foregroundStyle(DesignTokens.Color.textPrimary)
                             .accessibilityAddTraits(.isHeader)
                         Spacer()
-                        Button { language.use(language.current.other()) } label: {
+                        Button { language.use(language.current.other) } label: {
                             Text(verbatim: language.current.isChinese ? "English" : "中文")
                                 .tokenFont(.subheadline)
                                 .foregroundStyle(DesignTokens.Color.accentPrimary)
@@ -53,7 +53,7 @@ struct TonightTimelineView: View {
                                 .background(DesignTokens.Color.accentSoft, in: Capsule())
                                 .frame(minHeight: 44)
                         }
-                        .accessibilityLabel(Text(verbatim: language.current.isChinese ? "Switch to English" : other.inOwnCharacters("切换到中文")))
+                        .accessibilityLabel(Text(verbatim: language.current.isChinese ? "Switch to English" : "切换到中文"))
                         .accessibilityIdentifier("language")
                         Button("Kitchen", systemImage: "slider.horizontal.3") { isEditingKitchen = true }
                             .labelStyle(.iconOnly)
@@ -111,19 +111,19 @@ struct TonightTimelineView: View {
             if let words = language.takeWaitingWords() { path = [.find(DishRequest(words: words))] }
         }
         .alert(
-            Self.switchTitle(to: language.current.other()), isPresented: Binding { askedInOther != nil } set: { if !$0 { askedInOther = nil } }, presenting: askedInOther
+            Self.switchTitle(to: language.current.other), isPresented: Binding { askedInOther != nil } set: { if !$0 { askedInOther = nil } }, presenting: askedInOther
         ) { words in
-            Button(other.isChinese ? other.inOwnCharacters("换成中文") : "Switch to English") { language.use(language.current.other(), thenFind: words) }
-            Button(other.isChinese ? "Keep English" : language.current.inOwnCharacters("继续用中文"), role: .cancel) {
+            Button(other.isChinese ? "换成中文" : "Switch to English") { language.use(language.current.other, thenFind: words) }
+            Button(other.isChinese ? "Keep English" : "继续用中文", role: .cancel) {
                 language.keepsCurrent = true
                 path.append(.find(DishRequest(words: words)))
             }
         } message: { _ in
-            Text(verbatim: other.isChinese ? other.inOwnCharacters("按钮、食谱和购物清单都会一起变。") : "Buttons, recipes and shopping lists all change.")
+            Text(verbatim: other.isChinese ? "按钮、食谱和购物清单都会一起变。" : "Buttons, recipes and shopping lists all change.")
         }
     }
 
-    private var other: AppLanguage { language.current.other() }
+    private var other: AppLanguage { language.current.other }
 
     /// Nothing planned: a few recipes to tap. Figma: Screen/Cook (start).
     @ViewBuilder private var start: some View {
@@ -147,7 +147,7 @@ struct TonightTimelineView: View {
 
     /// Always in the language that is offered, for someone who can't read the current one.
     private static func switchTitle(to other: AppLanguage) -> Text {
-        Text(verbatim: other.isChinese ? other.inOwnCharacters("要把 CookFlow 换成中文吗？") : "Switch CookFlow to English?")
+        Text(verbatim: other.isChinese ? "要把 CookFlow 换成中文吗？" : "Switch CookFlow to English?")
     }
 
     /// What the cook typed or said. Everything on screen should be in one language, so

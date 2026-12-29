@@ -17,10 +17,10 @@ final class LanguageSetting {
     init(defaults: UserDefaults = UITestMode.isOn ? UserDefaults(suiteName: UUID().uuidString) ?? .standard : .standard) {
         self.defaults = defaults
         keepsCurrent = defaults.bool(forKey: Self.keepsKey)
-        // An iPhone in a third language: iOS's own texts in the app (permission questions)
+        // An iPhone in another language: iOS's own texts in the app (permission questions)
         // follow the app from the next launch.
         let opened = Bundle.main.preferredLocalizations.first ?? "en"
-        if !UITestMode.isOn, !opened.hasPrefix("en"), !opened.hasPrefix("zh") { AppLanguage.use(current, defaults: defaults) }
+        if !UITestMode.isOn, opened != current.rawValue { AppLanguage.use(current, defaults: defaults) }
     }
 
     /// `words`: a search to go on with once the app is in the new language.

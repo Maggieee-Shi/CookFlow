@@ -113,13 +113,26 @@ struct RecipePageReader: RecipePageReading {
     private static func instructions(_ value: Any?) -> [String] {
         if let text = value as? String {
             // One long text: a step per line, or per paragraph of HTML.
-            return visibleText(text).split(whereSeparator: \.isNewline).map(String.init)
+            let lines = visibleText(text).split(whereSeparator: \.isNewline).map(String.init)
+            return lines.count == 1 ? numbered(lines[0]) : lines
         }
         if let dict = value as? [String: Any] {
             if let section = dict["itemListElement"] { return instructions(section) }
             return [dict["text"] as? String ?? dict["name"] as? String ?? ""]
         }
         return (value as? [Any] ?? []).flatMap { item in (item as? String).map { [$0] } ?? instructions(item) }
+    }
+
+    /// "1、切肉。2、下锅。" on one line: a step per number, as long as they count up.
+    static func numbered(_ line: String) -> [String] {
+        guard line.hasPrefix("1、") || line.hasPrefix("1.") else { return [line] }
+        let mark = line.hasPrefix("1、") ? "、" : "."
+        var steps: [String] = [], rest = line.dropFirst(2)
+        while let next = rest.range(of: "\(steps.count + 2)\(mark)") {
+            steps.append(String(rest[..<next.lowerBound]))
+            rest = rest[next.upperBound...]
+        }
+        return steps + [String(rest)]
     }
 
     private static func clean(_ text: String) -> String {

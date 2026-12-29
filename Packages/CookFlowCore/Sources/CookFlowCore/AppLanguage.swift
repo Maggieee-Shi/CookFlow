@@ -6,10 +6,13 @@ import Synchronization
 /// language iOS picked at launch.
 public enum AppLanguage: String, CaseIterable, Sendable {
     case english = "en"
-    case chineseSimplified = "zh-Hans"
-    case chineseTraditional = "zh-Hant"
+    /// As written in mainland China.
+    case chinese = "zh-Hans"
 
-    private static let state = Mutex(AppLanguage(localization: Bundle.main.preferredLocalizations.first ?? "en"))
+    private static let state = Mutex(
+        // Any Chinese iPhone, Traditional too, starts in Chinese.
+        AppLanguage(localization: Locale.preferredLanguages.first?.hasPrefix("zh") ?? false ? "zh" : Bundle.main.preferredLocalizations.first ?? "en")
+    )
 
     public static var current: AppLanguage { state.withLock { $0 } }
 
@@ -22,18 +25,10 @@ public enum AppLanguage: String, CaseIterable, Sendable {
         defaults.set([language.rawValue] + others, forKey: "AppleLanguages")
     }
 
-    public init(localization: String) {
-        self = localization.hasPrefix("zh-Hant") ? .chineseTraditional : localization.hasPrefix("zh") ? .chineseSimplified : .english
-    }
+    public init(localization: String) { self = localization.hasPrefix("zh") ? .chinese : .english }
 
-    public var isChinese: Bool { self != .english }
-
-    /// The one to offer instead: English, or the Chinese this iPhone uses.
-    public func other(preferred: [String] = Locale.preferredLanguages) -> AppLanguage {
-        guard self == .english else { return .english }
-        let chinese = preferred.first { $0.hasPrefix("zh") } ?? "zh-Hans"
-        return ["zh-Hant", "zh-TW", "zh-HK", "zh-MO"].contains { chinese.hasPrefix($0) } ? .chineseTraditional : .chineseSimplified
-    }
+    public var isChinese: Bool { self == .chinese }
+    public var other: AppLanguage { isChinese ? .english : .chinese }
 
     /// Dates and numbers in this language, the way the cook's region writes them.
     public var locale: Locale { Locale(identifier: "\(rawValue)_\(Locale.current.region?.identifier ?? "US")") }
@@ -47,18 +42,19 @@ public enum AppLanguage: String, CaseIterable, Sendable {
         let letters = text.unicodeScalars.filter { $0.properties.isAlphabetic }
         guard !letters.isEmpty else { return nil }
         if letters.contains(where: { (0x3040...0x30FF).contains($0.value) || (0xAC00...0xD7AF).contains($0.value) }) { return nil }
-        if letters.contains(where: { (0x3400...0x9FFF).contains($0.value) }) { return .chineseSimplified }
+        if letters.contains(where: { (0x3400...0x9FFF).contains($0.value) }) { return .chinese }
         return letters.count >= 3 && letters.allSatisfy(\.isASCII) ? .english : nil
     }
 
-    /// Simplified or Traditional characters, as the app is set. Other text is unchanged.
-    public func inOwnCharacters(_ text: String) -> String {
-        switch self {
-        case .english: text
-        case .chineseSimplified: text.applyingTransform(StringTransform("Hant-Hans"), reverse: false) ?? text
-        case .chineseTraditional: text.applyingTransform(StringTransform("Hans-Hant"), reverse: false) ?? text
-        }
+    /// Simplified characters in the Chinese app. Other text is unchanged.
+    public func inOwnCharacters(_ text: String) -> String { isChinese ? Self.simplified(text) : text }
+
+    /// Written in the characters of Taiwan and Hong Kong.
+    public static func isTraditional(_ text: String) -> Bool {
+        zip(text, simplified(text)).count { $0 != $1 } * 20 > text.count
     }
+
+    private static func simplified(_ text: String) -> String { text.applyingTransform(StringTransform("Hant-Hans"), reverse: false) ?? text }
 }
 
 extension String {

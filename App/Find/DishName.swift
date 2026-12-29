@@ -39,7 +39,7 @@ enum DishName {
     }
 
     /// Whether a page titled `title` is for this dish. Stricter than `likeness`: "beef stew"
-    /// is not "Chicken stew", and "胡萝卜炒肉" is not "胡萝卜炒蛋", but "紅蘿蔔炒肉絲" will do.
+    /// is not "Chicken stew", and "胡萝卜炒肉" is not "胡萝卜炒蛋", but "红萝卜炒肉丝" will do.
     static func isTitle(_ title: String, for dish: String) -> Bool {
         if isCompact(dish) {
             let wanted = commonName(key(dish)), given = commonName(key(title))
@@ -50,15 +50,9 @@ enum DishName {
         return words(key(dish)).map(stem).allSatisfy { word in given.contains { $0 == word || (word.count >= 4 && $0.hasPrefix(word)) } }
     }
 
-    /// Taiwan and the mainland call some vegetables by different names.
+    /// Some vegetables have two names.
     private static func commonName(_ key: String) -> String {
-        [("红萝卜", "胡萝卜"), ("蕃茄", "番茄"), ("西红柿", "番茄"), ("马铃薯", "土豆"), ("洋芋", "土豆"), ("鸡蛋", "蛋"), ("高丽菜", "卷心菜"), ("包菜", "卷心菜"), ("圆白菜", "卷心菜"), ("凤梨", "菠萝"), ("鲑鱼", "三文鱼")]
-            .reduce(key) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
-    }
-
-    /// The name a Taiwanese recipe would use, in simplified characters.
-    static func taiwanName(_ key: String) -> String {
-        [("胡萝卜", "红萝卜"), ("西红柿", "番茄"), ("土豆", "马铃薯"), ("圆白菜", "高丽菜"), ("卷心菜", "高丽菜"), ("包菜", "高丽菜"), ("菠萝", "凤梨"), ("三文鱼", "鲑鱼")]
+        [("红萝卜", "胡萝卜"), ("蕃茄", "番茄"), ("西红柿", "番茄"), ("马铃薯", "土豆"), ("洋芋", "土豆"), ("鸡蛋", "蛋"), ("包菜", "卷心菜"), ("圆白菜", "卷心菜"), ("西蓝花", "西兰花")]
             .reduce(key) { $0.replacingOccurrences(of: $1.0, with: $1.1) }
     }
 

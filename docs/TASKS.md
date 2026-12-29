@@ -207,6 +207,10 @@ From trying round 3. Plan and results: `docs/IMPROVEMENTS.md`, Round 4.
   - Acceptance: nothing ticked or list sent: "Start cooking", which opens Cook; items ticked: send them first. With dishes planned, Cook asks "Anything else to add?".
   - Done Dec 28.
 
+- [x] **10.5 Mainland Chinese and English only** — no new screens
+  - Acceptance: the app ships in English and Simplified Chinese; Chinese recipes come from mainland sites, never from .tw or .hk pages; two dishes joined by 和 are told apart even when they end in an ingredient (麻婆豆腐和西红柿炒鸡蛋).
+  - Done Dec 28. Checked live: Douguo found both dishes of three sentences, in 14 to 28 seconds. Left: try it on an iPhone.
+
 - [ ] **10.4 A more natural voice**
   - Done Dec 28: the pitch change is gone, and the voice sheet says how to get a Premium voice while only basic ones are installed. Left: Maggie decides whether to add a voice model to the app (IMPROVEMENTS.md, Round 4).
 
