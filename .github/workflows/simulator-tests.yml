@@ -1,0 +1,81 @@
+name: Simulator tests
+
+# By hand (Actions > Simulator tests > Run workflow), until GitHub's Xcode 27 machines can run
+# a simulator again: github.com/actions/runner-images/issues/15553. Then add `push:` here.
+on:
+  workflow_dispatch:
+
+jobs:
+  app-tests:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode 27
+        run: scripts/select_xcode.sh
+
+      # Before booting: a simulator starting up takes most of the machine, and this
+      # build once went past 18 minutes next to one.
+      - name: Build app and tests
+        timeout-minutes: 18
+        run: |
+          xcodebuild build-for-testing -quiet -project CookFlow.xcodeproj -scheme CookFlow \
+            -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+
+      - name: Pick and boot an iOS Simulator
+        timeout-minutes: 20
+        run: scripts/boot_simulator.sh
+
+      - name: App tests
+        timeout-minutes: 19
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowTests 8
+
+  # Two jobs, not one per test: GitHub doesn't always have more Macs free. Each UI test is
+  # its own step, so each has its own time limit and one failing doesn't hide the others.
+  ui-tests:
+    runs-on: xcode-27
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Select Xcode 27
+        run: scripts/select_xcode.sh
+
+      # Before booting: a simulator starting up takes most of the machine, and this
+      # build once went past 18 minutes next to one.
+      - name: Build app and tests
+        timeout-minutes: 18
+        run: |
+          xcodebuild build-for-testing -quiet -project CookFlow.xcodeproj -scheme CookFlow \
+            -destination "generic/platform=iOS Simulator" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
+
+      - name: Pick and boot an iOS Simulator
+        id: simulator
+        timeout-minutes: 20
+        run: scripts/boot_simulator.sh
+
+      - name: "UI test: Main flow"
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        timeout-minutes: 24
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/MainFlowUITests 10
+
+      - name: "UI test: Plan to cook"
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        timeout-minutes: 24
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/PlanToCookUITests 10
+
+      - name: "UI test: Another language"
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        timeout-minutes: 24
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/LanguageUITests 10
+
+      - name: "UI test: Find a dish"
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        timeout-minutes: 24
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/FindDishUITests 10
+
+      - name: "UI test: Change a meal while cooking"
+        if: ${{ !cancelled() && steps.simulator.outcome == 'success' }}
+        timeout-minutes: 24
+        run: scripts/test_on_simulator.sh "$UDID" CookFlowUITests/MidCookUITests 10
