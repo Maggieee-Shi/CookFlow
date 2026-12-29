@@ -12,6 +12,7 @@ struct VoiceSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.md) {
+                    if voices.allSatisfy({ $0.quality == 1 }) { BetterVoiceCard() }
                     Text("Tap a voice to hear it.")
                         .tokenFont(.subheadline)
                         .foregroundStyle(DesignTokens.Color.textSecondary)
@@ -22,9 +23,6 @@ struct VoiceSheet: View {
                         }
                     }
                     .sticker(cornerRadius: DesignTokens.Radius.md, fill: DesignTokens.Color.bgSurface)
-                    Text("For a warmer voice, download one marked Enhanced or Premium in Settings › Accessibility › Read & Speak › Voices. It shows up here.")
-                        .tokenFont(.footnote)
-                        .foregroundStyle(DesignTokens.Color.textSecondary)
                     Text("With Siri")
                         .tokenFont(.title3)
                         .foregroundStyle(DesignTokens.Color.textPrimary)
@@ -76,6 +74,22 @@ struct VoiceSheet: View {
         .accessibilityElement(children: .combine)
         .accessibilityHint("Plays the voice and uses it for steps")
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// Shown while only the iPhone's basic, robotic voices are installed.
+private struct BetterVoiceCard: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: DesignTokens.Spacing.sm) {
+            Text("Get a natural voice").tokenFont(.headline).foregroundStyle(DesignTokens.Color.textPrimary)
+            Text("This iPhone only has its basic voices. Download one marked Premium in Settings › Accessibility › Read & Speak › Voices. It's free, and CookFlow uses it by itself.")
+                .tokenFont(.subheadline)
+                .foregroundStyle(DesignTokens.Color.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(DesignTokens.Spacing.lg)
+        .background(DesignTokens.Color.accentSoft, in: RoundedRectangle(cornerRadius: DesignTokens.Radius.md, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 }
 

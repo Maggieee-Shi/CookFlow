@@ -191,6 +191,25 @@ Plan, findings and results: `docs/IMPROVEMENTS.md`, Round 3.
   - Acceptance: every ingredient can be swapped in the recipe and on the shopping list, for this meal or always; amounts, allergens and steps follow.
   - Done Dec 28.
 
+## Improvements, round 4 (Dec 28)
+
+From trying round 3. Plan and results: `docs/IMPROVEMENTS.md`, Round 4.
+
+- [x] **10.1 One way to find a dish, and several dishes at once** — Figma: [FindDishes](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=72-1342)
+  - Acceptance: the cook never chooses where to look; "我想吃葱爆牛肉和胡萝卜炒肉" gives two recipes to check, "mac and cheese" one; "Find another" gives a different recipe; without the web the AI writes one, labelled.
+  - Done Dec 28. Checked with the real web and on-device model (`LiveDishTests`). Left: try it on an iPhone.
+
+- [x] **10.2 One language on every screen, English or Chinese** — Figma: [Cook (start, language)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=72-1258) · [Cook (switch language?)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=73-1482)
+  - Acceptance: typing in the other language asks whether to switch; the button on Cook switches at any time, without restarting; texts, dates, new recipes, reminders and the lock screen follow.
+  - Done Dec 28. Left: recipes that are already saved stay in the language they were saved in; see the lock screen in Chinese on an iPhone.
+
+- [x] **10.3 Plan leads to Cook** — Figma: [MealPlan (nothing to buy)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=72-1402) · [MealPlan (ticked)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=72-1496) · [Cook (tonight)](https://www.figma.com/design/C5eTORrYeJVbrZJJZwkeuF?node-id=70-1196)
+  - Acceptance: nothing ticked or list sent: "Start cooking", which opens Cook; items ticked: send them first. With dishes planned, Cook asks "Anything else to add?".
+  - Done Dec 28.
+
+- [ ] **10.4 A more natural voice**
+  - Done Dec 28: the pitch change is gone, and the voice sheet says how to get a Premium voice while only basic ones are installed. Left: Maggie decides whether to add a voice model to the app (IMPROVEMENTS.md, Round 4).
+
 ## M6 — TestFlight and App Store (Jan 3 – 10)
 
 - [ ] **6.1 TestFlight build** (Jan 3)

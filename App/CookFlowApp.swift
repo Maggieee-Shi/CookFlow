@@ -8,6 +8,7 @@ import SwiftUI
 @main
 struct CookFlowApp: App {
     let container: ModelContainer
+    @State private var language = LanguageSetting()
 
     init() {
         // Unit tests run inside the app; give them a throwaway store with no iCloud sync.
@@ -35,6 +36,9 @@ struct CookFlowApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .id(language.current)
+                .environment(language)
+                .environment(\.locale, language.current.locale)
                 .environment(\.recipeGenerator, UITestMode.recipeGenerator)
                 .uiTestFakes()
         }

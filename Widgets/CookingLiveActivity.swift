@@ -8,6 +8,7 @@ struct CookingLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: CookingActivityAttributes.self) { context in
             LockScreenCookingView(state: context.state)
+                .environment(\.locale, context.attributes.locale)
                 .activityBackgroundTint(DesignTokens.Color.bgSurface)
                 .activitySystemActionForegroundColor(DesignTokens.Color.textPrimary)
         } dynamicIsland: { context in
@@ -22,12 +23,14 @@ struct CookingLiveActivity: Widget {
                             .lineLimit(1)
                     }
                     .padding(.leading, DesignTokens.Spacing.xs)
+                    .environment(\.locale, context.attributes.locale)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     StepTimerText(state: state)
                         .tokenFont(.title2)
                         .foregroundStyle(DesignTokens.Color.accentPrimary)
                         .padding(.trailing, DesignTokens.Spacing.xs)
+                        .environment(\.locale, context.attributes.locale)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: DesignTokens.Spacing.sm) {
@@ -41,6 +44,7 @@ struct CookingLiveActivity: Widget {
                         }
                     }
                     .padding(.horizontal, DesignTokens.Spacing.xs)
+                    .environment(\.locale, context.attributes.locale)
                 }
             } compactLeading: {
                 Text(state.dishEmoji)
@@ -53,6 +57,7 @@ struct CookingLiveActivity: Widget {
                     .minimumScaleFactor(0.7)
                     // A timer text sizes itself for "0:00:00"; give it room for "12:52".
                     .frame(width: 60, alignment: .trailing)
+                    .environment(\.locale, context.attributes.locale)
             } minimal: {
                 Text(state.dishEmoji)
                     .accessibilityLabel(state.dishTitle)
@@ -64,6 +69,7 @@ struct CookingLiveActivity: Widget {
 
 /// Lock screen banner.
 struct LockScreenCookingView: View {
+    @Environment(\.locale) private var locale
     let state: CookingActivityAttributes.ContentState
 
     var body: some View {
@@ -118,7 +124,7 @@ struct LockScreenCookingView: View {
                 .foregroundStyle(DesignTokens.Color.dish1)
                 .lineLimit(1)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(running.dishTitle) running, done at \(running.endsAt.formatted(date: .omitted, time: .shortened))")
+                .accessibilityLabel("\(running.dishTitle) running, done at \(running.endsAt.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)))")
             }
         }
         .padding(DesignTokens.Spacing.lg)
@@ -127,6 +133,7 @@ struct LockScreenCookingView: View {
 
 /// The step timer: counts down on its own, stops at 0:00; frozen while paused.
 struct StepTimerText: View {
+    @Environment(\.locale) private var locale
     let state: CookingActivityAttributes.ContentState
 
     var body: some View {
@@ -139,12 +146,13 @@ struct StepTimerText: View {
         }
         .monospacedDigit()
         .multilineTextAlignment(.trailing)
-        .accessibilityLabel(state.isPaused ? "Timer paused at \(state.pausedClock)" : "Step timer, ends at \(state.timerEnd.formatted(date: .omitted, time: .shortened))")
+        .accessibilityLabel(state.isPaused ? "Timer paused at \(state.pausedClock)" : "Step timer, ends at \(state.timerEnd.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale)))")
     }
 }
 
 /// "NEXT 6:15 🐷 Simmer the pork".
 struct NextLine: View {
+    @Environment(\.locale) private var locale
     let next: CookingActivityAttributes.ContentState.Next
     let showsEmoji: Bool
 
@@ -163,7 +171,7 @@ struct NextLine: View {
                 .lineLimit(1)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Next at \(next.start.formatted(date: .omitted, time: .shortened)): \(next.text)")
+        .accessibilityLabel("Next at \(next.start.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: locale))): \(next.text)")
     }
 }
 

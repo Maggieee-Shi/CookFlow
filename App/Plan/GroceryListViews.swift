@@ -50,7 +50,7 @@ struct GroceryListCard: View {
 
     private func row(_ item: GroceryItem, note: String? = nil, dish: UUID? = nil) -> some View {
         let replaced = list.replaced(by: item)
-        let instead = replaced.isEmpty ? nil : String(localized: "Instead of \(replaced.formatted(.list(type: .and)))")
+        let instead = replaced.isEmpty ? nil : String(localized: "Instead of \(replaced.formatted(.list(type: .and).locale(AppLanguage.current.locale)))")
         return HStack(spacing: 0) {
             ChecklistRow(emoji: list.emoji(for: item), name: item.name, note: instead ?? note,
                          amount: AmountFormatter.format(quantity: item.quantity, unit: item.unit, scale: 1),
@@ -72,7 +72,7 @@ struct GroceryListCard: View {
     private func note(for item: GroceryItem, in dish: ShoppingList.Dish) -> String? {
         if list.isStaple(item) { return String(localized: "Always have") }
         let others = list.otherDishes(needing: item, besides: dish)
-        return others.isEmpty ? nil : String(localized: "Also in \(others.formatted(.list(type: .and)))")
+        return others.isEmpty ? nil : String(localized: "Also in \(others.formatted(.list(type: .and).locale(AppLanguage.current.locale)))")
     }
 }
 
@@ -306,7 +306,7 @@ struct SendListBar: View {
     let items: [GroceryItem]
     let providers: [any GroceryProvider]
     let sender: GrocerySendViewModel
-    /// Opens the Cook tab once the list is sent.
+    /// Opens the Cook tab, where the plan is ready to start.
     let onNext: () -> Void
 
     var body: some View {
@@ -318,8 +318,6 @@ struct SendListBar: View {
                     .tokenFont(.footnote)
                     .foregroundStyle(DesignTokens.Color.statusSuccess)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                Button { onNext() } label: { Text("Next: choose when to eat").frame(maxWidth: .infinity) }
-                    .buttonStyle(StickerButtonStyle())
             case .denied(let message):
                 VStack(alignment: .leading, spacing: DesignTokens.Spacing.xs) {
                     InlineError(message: message)
@@ -332,7 +330,7 @@ struct SendListBar: View {
             case nil:
                 EmptyView()
             }
-            if !isSent {
+            if hasListToSend {
                 ForEach(providers, id: \.id) { provider in
                     Button {
                         Task { await sender.send(items, to: provider) }
@@ -344,10 +342,12 @@ struct SendListBar: View {
                         .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(StickerButtonStyle())
-                    .disabled(sender.isSending || items.isEmpty)
-                    .opacity(items.isEmpty ? 0.45 : 1)
+                    .disabled(sender.isSending)
                 }
             }
+            // Nothing to buy, or it's sent: cooking is next.
+            Button(action: onNext) { Text("Start cooking").frame(maxWidth: .infinity) }
+                .buttonStyle(StickerButtonStyle(kind: hasListToSend ? .secondary : .primary))
         }
         .padding(.horizontal, DesignTokens.Spacing.lg)
         .padding(.top, DesignTokens.Spacing.sm)
@@ -355,7 +355,7 @@ struct SendListBar: View {
         .background(DesignTokens.Color.bgPrimary)
     }
 
-    private var isSent: Bool {
-        if case .sent = sender.outcome { true } else { false }
+    private var hasListToSend: Bool {
+        if case .sent = sender.outcome { false } else { !items.isEmpty }
     }
 }

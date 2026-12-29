@@ -56,7 +56,7 @@ enum Diary {
             } else {
                 let sameYear = calendar.isDate(month, equalTo: now, toGranularity: .year)
                 let format: Date.FormatStyle = sameYear ? .dateTime.month(.wide) : .dateTime.month(.wide).year()
-                sections.append(DiarySection(id: month, title: month.formatted(format), entries: [entry]))
+                sections.append(DiarySection(id: month, title: month.formatted(format.locale(AppLanguage.current.locale)), entries: [entry]))
             }
         }
         return sections

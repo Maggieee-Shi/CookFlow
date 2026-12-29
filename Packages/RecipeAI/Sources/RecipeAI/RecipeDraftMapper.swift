@@ -24,9 +24,14 @@ enum RecipeDraftMapper {
             draft.emoji = firstEmoji(ingredients.dishEmoji) ?? RecipeCover.fallbackEmoji
             draft.allergens = normalizedAllergens(ingredients.allergens)
             let mapped = ingredients.ingredients.compactMap(mapIngredient)
-            if mapped.count == source.ingredients.count { draft.ingredients = mapped }
+            // Chinese lines put name and amount apart clearly enough to read without the
+            // model, which tends to drop or invent some.
+            let isChinese = OnDeviceRecipeGenerator.dominantLanguage(source.ingredients.joined(separator: "\n"))?.hasPrefix("zh") ?? false
+            if mapped.count == source.ingredients.count, !isChinese { draft.ingredients = mapped }
         }
-        let timed = mapSteps(source.steps, timings: timings)
+        // The same time for every step is the model not trying; the words say more.
+        let isLazy = timings.count >= 3 && Set(timings.map(\.minutes)).count == 1
+        let timed = mapSteps(source.steps, timings: isLazy ? [] : timings)
         if timed.count == draft.steps.count { draft.steps = timed }
         return draft
     }

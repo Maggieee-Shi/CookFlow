@@ -37,7 +37,7 @@ struct StartReminders {
         if let ahead {
             return ReminderDraft(title: String(localized: "Start ahead: \(ahead.dish)"), notes: ahead.texts.joined(separator: "\n"), dueAt: ahead.startBy)
         }
-        let titles = PlanViewModel.dishes(of: session).map(\.title).formatted(.list(type: .and))
+        let titles = PlanViewModel.dishes(of: session).map(\.title).formatted(.list(type: .and).locale(AppLanguage.current.locale))
         return ReminderDraft(
             title: String(localized: "Start cooking: \(titles)"),
             notes: String(localized: "To eat at \(serveAt.formatted(date: .omitted, time: .shortened)). Open CookFlow and tap Start cooking."),

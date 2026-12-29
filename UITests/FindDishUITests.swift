@@ -18,12 +18,7 @@ final class FindDishUITests: XCTestCase {
         tap(field)
         field.typeText("I want to cook crying tiger\n")
 
-        let starter = button(containing: "Crying tiger")
-        XCTAssertTrue(starter.waitForExistence(timeout: 10))
-        XCTAssertTrue(button(containing: "Search the web").exists)
-        keepScreenshot("2 search")
-        starter.tap()
-
+        // Nothing to choose: it goes to the recipe by itself.
         // Check it, and swap the tamarind.
         XCTAssertTrue(app.navigationBars["Does this look right?"].waitForExistence(timeout: 10))
         keepScreenshot("3 check")
@@ -37,8 +32,11 @@ final class FindDishUITests: XCTestCase {
         keepScreenshot("6 steps")
         tap(app.buttons["Add to tonight"])
 
+        // Straight to Plan, and from there to Cook, which knows there is a plan now.
+        tap(app.buttons["Start cooking"])
+        XCTAssertTrue(app.staticTexts["Anything else to add?"].waitForExistence(timeout: 5))
+
         // The steak needs a night in the fridge, so the app asks before planning.
-        tap(app.tabBars.buttons["Cook"])
         XCTAssertTrue(element(containing: "Start ahead: ").waitForExistence(timeout: 10))
         keepScreenshot("7 do ahead")
         tap(button(containing: "Use the quick version"))
@@ -64,12 +62,56 @@ final class FindDishUITests: XCTestCase {
         tap(field)
         keepScreenshot("zh 1 cook")
         field.typeText("我想做鸡肉炒饭\n")
-        tap(button(containing: "鸡肉炒饭"))
         XCTAssertTrue(app.navigationBars["这个对吗？"].waitForExistence(timeout: 10))
         keepScreenshot("zh 2 check")
         tap(app.buttons["替换蚝油"])
         XCTAssertTrue(element(containing: "海鲜酱").waitForExistence(timeout: 5))
         keepScreenshot("zh 3 swap")
+    }
+
+    /// Two dishes in one sentence, typed in Chinese while the app is in English: it offers
+    /// to switch, checks both, and everything is Chinese from then on.
+    func testTwoDishesSwitchLanguage() {
+        continueAfterFailure = false
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let field = app.textFields["dishField"]
+        tap(field)
+        field.typeText("我想吃鸡肉炒饭和麻婆豆腐\n")
+        XCTAssertTrue(app.alerts["要把 CookFlow 换成中文吗？"].waitForExistence(timeout: 10))
+        keepScreenshot("lang 1 question")
+        app.alerts.buttons["换成中文"].tap()
+        XCTAssertTrue(app.navigationBars["这个对吗？"].waitForExistence(timeout: 10))
+        XCTAssertTrue(element(containing: "后面还有 1 道菜").exists)
+        keepScreenshot("lang 2 first dish")
+        tap(app.buttons["加入今晚"])
+        XCTAssertTrue(element(containing: "麻婆豆腐").waitForExistence(timeout: 10))
+        keepScreenshot("lang 3 second dish")
+        tap(app.buttons["加入今晚"])
+        keepScreenshot("lang 4 plan")
+        tap(app.buttons["开始做饭"])
+        XCTAssertTrue(app.staticTexts["还想加别的菜吗？"].waitForExistence(timeout: 5))
+        keepScreenshot("lang 5 cook")
+        tap(app.buttons["language"])
+        XCTAssertTrue(app.staticTexts["Anything else to add?"].waitForExistence(timeout: 5))
+        keepScreenshot("lang 6 english")
+    }
+
+    /// No web and no AI: one dish is found, the other says why not, and the cook goes on.
+    func testOneDishNotFound() {
+        continueAfterFailure = false
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let field = app.textFields["dishField"]
+        tap(field)
+        field.typeText("chicken fried rice and moon soup\n")
+        XCTAssertTrue(app.buttons["Go on without it"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Finding your 2 dishes"].exists)
+        XCTAssertTrue(app.buttons["Try again"].exists)
+        XCTAssertTrue(app.buttons["It's one dish"].exists)
+        keepScreenshot("one not found")
+        tap(app.buttons["Go on without it"])
+        XCTAssertTrue(app.navigationBars["Does this look right?"].waitForExistence(timeout: 10))
     }
 
     private func button(containing text: String) -> XCUIElement {

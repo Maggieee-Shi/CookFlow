@@ -4,7 +4,9 @@ import SwiftUI
 /// "What do you want to cook today?": type or say a dish, or paste a link.
 /// Figma: Screen/Cook (start).
 struct DishBox: View {
-    /// A dish to search for.
+    /// Dishes are planned already, so the box asks for more.
+    var isPlanned = false
+    /// What was typed or said, which may name several dishes.
     let onDish: (String) -> Void
     let onLink: (URL) -> Void
     @State private var text = ""
@@ -12,7 +14,7 @@ struct DishBox: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.md) {
-            Text("What do you want to cook today?")
+            Text(isPlanned ? "Anything else to add?" : "What do you want to cook today?")
                 .tokenFont(.title3)
                 .foregroundStyle(DesignTokens.Color.textPrimary)
                 .accessibilityAddTraits(.isHeader)
@@ -56,9 +58,8 @@ struct DishBox: View {
         if let link = RecipePageReader.link(in: words) {
             onLink(link)
         } else {
-            let dish = DishName.dish(in: words)
-            guard !dish.isEmpty else { return }
-            onDish(dish)
+            guard !DishName.key(words).isEmpty else { return }
+            onDish(words)
         }
         text = ""
     }

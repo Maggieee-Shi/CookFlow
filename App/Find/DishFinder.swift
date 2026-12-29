@@ -38,26 +38,11 @@ enum DishSearch {
         )
     }
 
-    /// A web search in the language of the dish's name.
-    static func webSearch(for dish: String, region: String? = Locale.current.region?.identifier, app: VoiceLanguage = .current) -> URL? {
-        let language = DishName.isCompact(dish) ? VoiceLanguage.ofSentence(dish, app: app) : app
-        let word = switch language {
-        case .chineseSimplified: "做法"
-        case .chineseTraditional: "食譜"
-        case .japanese: "レシピ"
-        case .korean: "레시피"
-        case .vietnamese: "cách làm"
-        case .spanish: "receta"
-        case .french: "recette"
-        case .german: "Rezept"
-        case .italian: "ricetta"
-        case .portuguese: "receita"
-        case .english: "recipe"
-        }
-        // DuckDuckGo doesn't track what is searched, but can't be reached from mainland China.
-        var parts = URLComponents(string: region == "CN" ? "https://cn.bing.com/search" : "https://duckduckgo.com/")
-        parts?.queryItems = [URLQueryItem(name: "q", value: "\(dish) \(word)")]
-        return parts?.url
+    /// Two names for one dish: equal, or one says a little more ("crying tiger" and
+    /// "Crying tiger steak"). "Beef" is not enough for "Beef stew".
+    static func isSame(_ query: String, _ name: String) -> Bool {
+        guard DishName.likeness(query, name) >= same else { return false }
+        return Double(DishName.key(query).count) >= 0.6 * Double(DishName.key(name).count)
     }
 }
 
@@ -67,9 +52,18 @@ struct RecipeToCheck: Hashable {
     var recipeID: UUID?
     /// What the cook searched for, to find the recipe by that name next time.
     var query = ""
+    /// Set when it is one of the app's own recipes.
+    var starterID: String?
+    /// The other dishes asked for at the same time, checked after this one.
+    var waiting: [RecipeToCheck] = []
+    /// Recipes for the same dish the cook has already turned down.
+    var seen: Set<String> = []
+
+    /// What to leave out when the cook wants another recipe for the dish.
+    var origin: String? { recipeID?.uuidString ?? starterID ?? draft.sourceURL }
 }
 
-/// Gets a recipe from a link, a page or the on-device model, and shows how it's going.
+/// Reads the recipe behind a link the cook pasted, and shows how it's going.
 @MainActor
 @Observable
 final class DishFinder {
@@ -90,12 +84,6 @@ final class DishFinder {
     }
 
     var isWorking: Bool { if case .working = phase { true } else { false } }
-
-    func write(_ dish: String) async -> RecipeDraft? {
-        await run(String(localized: "Writing \(dish)…"), String(localized: "Step by step on your iPhone. This takes about half a minute.")) { [generator] in
-            try await generator.recipe(fromText: dish)
-        }
-    }
 
     func read(_ link: URL) async -> RecipeDraft? {
         await run(String(localized: "Reading the recipe…"), String(localized: "Its steps stay in the author's words.")) { [generator, pages] in

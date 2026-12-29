@@ -230,3 +230,36 @@ Apple offers a larger model on its own servers: four to eight times the reading 
 - **AI drafts, ten dishes tried on the on-device model:** steps are fuller, but real mistakes remain. In the last three: couscous that was never cooked, a sauce liquid missing from the ingredients, and a Korean beef bowl treated as a steak to dry overnight. So AI is offered last, only when asked for, and is labelled "Written by AI, not tested". Whether to use Apple's larger model is still Maggie's decision.
 - `RecipeGenerating` gained `recipe(from: SourceRecipe)` and `swap(for:in:)`.
 - A recipe that lists several ways to cook the same thing (grill, or skillet, or air fryer) keeps them all as steps, so its time comes out too long. The cook has to delete the ones they don't use.
+
+# Round 4 (Dec 28): one way to find a dish, one language
+
+## 10.1 Finding a dish
+
+No "Search the web" or "Write one with AI" to choose from. For each dish, in this order, the first that fits:
+
+1. A saved recipe, or one of CookFlow's, that is surely the same dish and in the app's language.
+2. A real recipe from the web. The app searches out of sight, reads the first pages with a whole recipe whose title names the dish, and the on-device AI sorts it. The author's words, name and link stay.
+3. The AI writes one, labelled "Written by AI, not tested".
+
+- The on-device AI can't search the web by itself, so the app does it. It reads DuckDuckGo's results page, which has no official interface for this and could change; then step 3 takes over.
+- Chinese is searched in Traditional characters and with Taiwan's names (紅蘿蔔 for 胡萝卜), then shown in the app's characters. Many mainland sites block apps or have no readable recipe (Xiachufang, Meishi China); they are left alone. Most Chinese recipes come from icook.tw.
+- Chinese amounts and step times are read from the text itself. The small model dropped ingredients and gave every step 10 minutes.
+- Commas, "还有" and "also" always separate dishes. "和" and "and" do only when both sides are dishes. "It's one dish" undoes a wrong split.
+
+## 10.2 Language
+
+English and Chinese only; the other nine translations stay in the project, unused. The app follows the iPhone if it is in Chinese, and is in English otherwise. A saved recipe is not translated when the language changes.
+
+## 10.3 Flow
+
+Cook (ask) → check each dish → Plan (tick what to buy, send) → Start cooking → Cook (when to eat, cook).
+
+## 10.4 Voice
+
+| Option | Sounds | Cost |
+|---|---|---|
+| Apple's Premium voices (now) | Good | Free; the cook downloads one in Settings, apps can't do it for them |
+| A voice model inside the app, such as Kokoro | Very good in English, Chinese not tried | A third-party package and 80 to 170 MB |
+| A cloud voice | Best | A server, a fee per use, and internet in the kitchen |
+
+Siri's voices are not available to apps. The last two change fixed decisions, so they are Maggie's to make.

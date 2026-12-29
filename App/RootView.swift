@@ -46,6 +46,7 @@ struct RootView: View {
 #if DEBUG
 #Preview {
     RootView()
+        .environment(LanguageSetting())
         .modelContainer(PreviewStore.sample())
 }
 #endif

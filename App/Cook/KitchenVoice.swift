@@ -1,4 +1,5 @@
 import AVFoundation
+import CookFlowCore
 
 /// The voice that reads steps aloud: the cook's pick, or the most natural one installed.
 struct KitchenVoice: Identifiable, Equatable, Sendable {
@@ -19,7 +20,7 @@ struct KitchenVoice: Identifiable, Equatable, Sendable {
 
     /// "United States · Premium"
     var detail: String {
-        let region = Locale(identifier: localeCode).region.flatMap { Locale.current.localizedString(forRegionCode: $0.identifier) }
+        let region = Locale(identifier: localeCode).region.flatMap { AppLanguage.current.locale.localizedString(forRegionCode: $0.identifier) }
         return [region, qualityLabel].compactMap { $0 }.joined(separator: " · ")
     }
 

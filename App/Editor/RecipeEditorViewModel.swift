@@ -46,7 +46,7 @@ final class RecipeEditorViewModel {
         guard draft.isAIDraft else { return nil }
         let allergens = draft.allergens.filter { !$0.isEmpty }
         guard !allergens.isEmpty else { return String(localized: "Check amounts and times.") }
-        let list = allergens.map(Self.allergenName).formatted(.list(type: .and))
+        let list = allergens.map(Self.allergenName).formatted(.list(type: .and).locale(AppLanguage.current.locale))
         return String(localized: "Check amounts and times. Contains \(list).")
     }
 

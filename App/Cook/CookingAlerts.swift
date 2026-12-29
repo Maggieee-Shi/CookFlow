@@ -1,4 +1,5 @@
 import ActivityKit
+import CookFlowCore
 import Foundation
 import SwiftUI
 import UserNotifications
@@ -111,7 +112,7 @@ struct LiveCookingAlerts: CookingAlerts {
             for old in Activity<CookingActivityAttributes>.activities {
                 await old.end(nil, dismissalPolicy: .immediate)
             }
-            _ = try? Activity.request(attributes: CookingActivityAttributes(sessionID: sessionID), content: content)
+            _ = try? Activity.request(attributes: CookingActivityAttributes(sessionID: sessionID, language: AppLanguage.current.rawValue), content: content)
         }
         await replaceAlerts(with: outside.alerts)
     }

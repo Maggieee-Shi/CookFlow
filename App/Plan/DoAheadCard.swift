@@ -33,7 +33,7 @@ struct DoAheadCard: View {
             }
             if isLate {
                 let day = laterDay
-                choice(day.isTomorrow ? String(localized: "Cook it tomorrow instead") : String(localized: "Cook it on \(day.date.formatted(.dateTime.weekday(.wide))) instead"),
+                choice(day.isTomorrow ? String(localized: "Cook it tomorrow instead") : String(localized: "Cook it on \(day.date.formatted(.dateTime.weekday(.wide).locale(AppLanguage.current.locale))) instead"),
                        prominent: task.quickMinutes == nil) {
                     model.setServeTime(day.date, for: session, context: context)
                 }
@@ -96,6 +96,6 @@ enum DayTime {
     static func text(_ date: Date, now: Date, calendar: Calendar = .current) -> String {
         calendar.isDate(date, inSameDayAs: now)
             ? date.formatted(date: .omitted, time: .shortened)
-            : date.formatted(.dateTime.weekday(.wide).hour().minute())
+            : date.formatted(.dateTime.weekday(.wide).hour().minute().locale(AppLanguage.current.locale))
     }
 }

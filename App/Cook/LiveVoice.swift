@@ -24,10 +24,9 @@ final class SystemSpeaker: NSObject, StepSpeaking, AVSpeechSynthesizerDelegate {
             for sentence in sentences {
                 let utterance = AVSpeechUtterance(string: sentence.text)
                 utterance.voice = KitchenVoice.voice(for: sentence.language)
-                // A touch slower and brighter than the default, with room to breathe
-                // between the dish, the step and the time.
+                // A touch slower, with room to breathe between the dish, the step and the
+                // time. The pitch stays as recorded: changing it sounds synthetic.
                 utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.96
-                utterance.pitchMultiplier = 1.06
                 utterance.postUtteranceDelay = 0.25
                 synthesizer.speak(utterance)
             }

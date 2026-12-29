@@ -34,8 +34,8 @@ public enum UnitNormalizer {
         "tsp": "tsp", "teaspoon": "tsp",
         "tbsp": "tbsp", "tbs": "tbsp", "tbl": "tbsp", "tablespoon": "tbsp",
         // Spoons in the app's other languages, so they add up as well.
-        "大勺": "tbsp", "大匙": "tbsp", "大さじ": "tbsp", "큰술": "tbsp", "muỗng canh": "tbsp", "cda": "tbsp", "c. à s": "tbsp", "el": "tbsp", "cucch": "tbsp", "cucchiaio": "tbsp", "cucchiai": "tbsp", "c. sopa": "tbsp",
-        "小勺": "tsp", "小匙": "tsp", "小さじ": "tsp", "작은술": "tsp", "muỗng cà phê": "tsp", "cdta": "tsp", "c. à c": "tsp", "tl": "tsp", "cucch.no": "tsp", "cucchiaino": "tsp", "cucchiaini": "tsp", "c. chá": "tsp",
+        "克": "g", "公克": "g", "公斤": "kg", "千克": "kg", "毫升": "ml", "cc": "ml", "大勺": "tbsp", "大匙": "tbsp", "汤匙": "tbsp", "湯匙": "tbsp", "大さじ": "tbsp", "큰술": "tbsp", "muỗng canh": "tbsp", "cda": "tbsp", "c. à s": "tbsp", "el": "tbsp", "cucch": "tbsp", "cucchiaio": "tbsp", "cucchiai": "tbsp", "c. sopa": "tbsp",
+        "小勺": "tsp", "小匙": "tsp", "茶匙": "tsp", "小さじ": "tsp", "작은술": "tsp", "muỗng cà phê": "tsp", "cdta": "tsp", "c. à c": "tsp", "tl": "tsp", "cucch.no": "tsp", "cucchiaino": "tsp", "cucchiaini": "tsp", "c. chá": "tsp",
         "cup": "cup",
         "fl oz": "fl oz", "fluid ounce": "fl oz",
     ]

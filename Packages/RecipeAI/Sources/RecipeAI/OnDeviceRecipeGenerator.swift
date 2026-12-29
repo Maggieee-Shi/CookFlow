@@ -60,7 +60,7 @@ public struct OnDeviceRecipeGenerator: RecipeGenerating {
                 Attachment(image)
             }.content
         }
-        return try await write(dish: cleanNote.isEmpty ? seen : "\(seen)\n\(cleanNote)", source: .photo, language: Locale.Language(identifier: Bundle.main.preferredLocalizations.first ?? "en"))
+        return try await write(dish: cleanNote.isEmpty ? seen : "\(seen)\n\(cleanNote)", source: .photo, language: Self.appLanguage)
     }
 
     public func recipe(fromText text: String) async throws -> RecipeDraft {
@@ -69,7 +69,7 @@ public struct OnDeviceRecipeGenerator: RecipeGenerating {
         if let source = SourceRecipe(text: text) { return try await recipe(from: source) }
         let input = Self.clip(text).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !input.isEmpty else { throw RecipeAIError.nothingToDraft }
-        return try await write(dish: input, source: .ai)
+        return try await write(dish: input, source: .ai, language: Self.appLanguage)
     }
 
     public func recipe(from source: SourceRecipe) async throws -> RecipeDraft {
@@ -77,7 +77,9 @@ public struct OnDeviceRecipeGenerator: RecipeGenerating {
         // The words are already there, so a pass that fails costs only polish.
         guard isAvailable else { return PlainTextRecipeParser.draft(from: source) }
         async let list = try? Self.sort(source.ingredients, dish: source.title)
-        async let times = Self.time(source.steps, dish: source.title)
+        // Chinese steps say enough by themselves; the small model gives them all the same time.
+        let readsItself = Self.dominantLanguage(source.steps.joined(separator: "\n"))?.hasPrefix("zh") ?? false
+        async let times = readsItself ? [] : Self.time(source.steps, dish: source.title)
         let draft = await RecipeDraftMapper.draft(from: source, ingredients: list, timings: times)
         try Task.checkCancellation()
         return draft
@@ -102,10 +104,10 @@ public struct OnDeviceRecipeGenerator: RecipeGenerating {
 
     // MARK: Passes
 
-    private func write(dish: String, source: RecipeSource, language: Locale.Language? = nil) async throws -> RecipeDraft {
+    private func write(dish: String, source: RecipeSource, language: Locale.Language) async throws -> RecipeDraft {
         let kind = await Self.kind(of: dish)
         let stages = kind.technique.outline(main: kind.main)
-        let tongue = Self.languageName(language ?? Self.language(of: dish))
+        let tongue = Self.languageName(language)
         let name = Self.harmless(dish)
         var what = try await Self.run {
             try await LanguageModelSession(instructions: Self.instructions).respond(
@@ -113,8 +115,9 @@ public struct OnDeviceRecipeGenerator: RecipeGenerating {
                 options: GenerationOptions(temperature: 0.2)
             ).content
         }
-        // A short dish name is the title as typed; the model tends to translate or change it.
-        if source == .ai, !dish.contains("\n"), dish.count <= 60 { what.title = dish.capitalizedStart }
+        // A short dish name is the title as typed, unless it is in another language than
+        // the app: the model tends to change it.
+        if source == .ai, !dish.contains("\n"), dish.count <= 60, AppLanguage.typed(dish).map({ $0.isChinese == AppLanguage.current.isChinese }) ?? true { what.title = dish.capitalizedStart }
         try Task.checkCancellation()
         what.ingredients = Self.tidy(what.ingredients)
         let filled = stages.compactMap { $0.filled(with: what.ingredients) }
@@ -230,14 +233,23 @@ public struct OnDeviceRecipeGenerator: RecipeGenerating {
         """
     }
 
-    /// The language the text is written in; the app's for a photo or when it can't tell.
+    /// Recipes are written in the language the app is shown in.
+    static var appLanguage: Locale.Language { Locale.Language(identifier: AppLanguage.current.rawValue) }
+
+    /// The language the text is written in; the app's when it can't tell.
     static func language(of text: String) -> Locale.Language {
-        let app = Locale.Language(identifier: Bundle.main.preferredLocalizations.first ?? "en")
+        let app = appLanguage
         let recognizer = NLLanguageRecognizer()
         recognizer.processString(text)
         // Dish names are short and full of foreign words ("Pho bo"), so only a clear answer counts.
         guard let (best, sure) = recognizer.languageHypotheses(withMaximum: 1).first, sure > 0.6 else { return app }
         return Locale.Language(identifier: best.rawValue)
+    }
+
+    static func dominantLanguage(_ text: String) -> String? {
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(text)
+        return recognizer.dominantLanguage?.rawValue
     }
 
     static func languageName(_ language: Locale.Language) -> String {
@@ -263,6 +275,19 @@ public struct OnDeviceRecipeGenerator: RecipeGenerating {
             default:
                 throw RecipeAIError.generationFailed(error.localizedDescription)
             }
+        } catch {
+            // iOS 27 reports the same problems with a new type.
+            if #available(iOS 27.0, macOS 27.0, *), let error = error as? LanguageModelError {
+                switch error {
+                case .contextSizeExceeded:
+                    throw RecipeAIError.generationFailed(String(localized: "the text is too long. Try a shorter part of it."))
+                case .guardrailViolation, .refusal:
+                    throw RecipeAIError.generationFailed(String(localized: "the model wouldn't write this one. Try typing it instead."))
+                default:
+                    throw RecipeAIError.generationFailed(error.localizedDescription)
+                }
+            }
+            throw error
         }
     }
 }

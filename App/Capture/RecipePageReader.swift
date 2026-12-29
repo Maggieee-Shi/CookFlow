@@ -23,15 +23,34 @@ enum RecipePageError: LocalizedError, Equatable {
 /// Reads the recipe on a web page in its author's words: the schema.org Recipe data most
 /// recipe sites embed, or else the lines under "Ingredients" and "Method".
 struct RecipePageReader: RecipePageReading {
+    var timeout: TimeInterval = 15
+
     func recipe(from url: URL) async throws -> SourceRecipe {
+        let page = try await open(url)
+        guard let recipe = Self.recipe(html: page.html, url: page.url) else { throw RecipePageError.noRecipe }
+        return recipe
+    }
+
+    func open(_ url: URL) async throws -> (html: String, url: URL) {
         guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else { throw RecipePageError.notOpened }
-        var request = URLRequest(url: url, timeoutInterval: 15)
+        var request = URLRequest(url: url, timeoutInterval: timeout)
         request.setValue("Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X)", forHTTPHeaderField: "User-Agent")
         guard let (data, response) = try? await URLSession.shared.data(for: request),
               (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? false,
               let html = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else { throw RecipePageError.notOpened }
-        guard let recipe = Self.recipe(html: html, url: response.url ?? url) else { throw RecipePageError.noRecipe }
-        return recipe
+        return (html, response.url ?? url)
+    }
+
+    /// Links on a page to others of the same site, with their words: a site's own list of
+    /// recipes for a dish.
+    static func links(html: String, url: URL) -> [(url: URL, title: String)] {
+        html.matches(of: /<a\s([^>]*)>(.*?)<\/a>/.dotMatchesNewlines().ignoresCase()).compactMap { match in
+            guard let path = match.output.1.firstMatch(of: /href\s*=\s*["']([^"'#]+)/.ignoresCase()),
+                  let link = URL(string: decode(String(path.output.1)), relativeTo: url)?.absoluteURL, link.host() == url.host(), link != url else { return nil }
+            let label = match.output.1.firstMatch(of: /aria-label\s*=\s*"([^"]*)"/.ignoresCase()).map { decode(String($0.output.1)) }
+            let words = visibleText(String(match.output.2)).split(whereSeparator: \.isNewline).joined(separator: " ")
+            return (link, words.isEmpty ? label ?? "" : words)
+        }
     }
 
     /// Nil unless the page has both ingredients and steps.

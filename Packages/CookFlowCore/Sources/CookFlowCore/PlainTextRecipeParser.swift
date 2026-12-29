@@ -63,6 +63,7 @@ public enum PlainTextRecipeParser {
     /// "1½ lbs. (700 grams) chicken thighs, diced" → 1½ lb chicken thighs, diced. Of a
     /// range ("½ to 1 teaspoon") the larger amount is kept, so there's enough to buy.
     static func ingredient(_ line: String) -> IngredientDraft {
+        if let chinese = ChineseIngredientLine.parse(line) { return chinese }
         let optional = line.lowercased().contains("optional")
         var tokens = withoutBrackets(line).split(separator: " ").map(String.init)
         var quantity = takeNumber(&tokens)
@@ -145,6 +146,9 @@ public enum PlainTextRecipeParser {
     }
 
     static func step(_ text: String, after previous: StepDraft?) -> StepDraft {
+        if let chinese = ChineseStep.read(text) {
+            return StepDraft(text: text, durationMin: chinese.minutes, activeMin: chinese.hands, equipment: chinese.equipment, dependsOn: previous.map { [$0.id] } ?? [])
+        }
         let lower = text.lowercased()
         let minutes = minutesMentioned(in: lower) ?? (lower.contains("overnight") ? 480 : 5)
         let handsOff = ["simmer", "bake", "roast", "rest", "marinate", "boil", "rice cooker", "chill", "soak", "steam", "refrigerat", "fridge", "overnight", "freez", "let sit", "set aside"].contains { lower.contains($0) }

@@ -6,6 +6,8 @@ import SwiftUI
 /// Figma: Screen/RecipeCheck.
 struct RecipeCheckView: View {
     @State private var model: RecipeCheckModel
+    /// Dishes still to check after this one.
+    private let waiting: Int
     let onAdded: () -> Void
     let onFindAnother: () -> Void
     /// After an edit the recipe is saved, so the check starts again from it.
@@ -19,6 +21,7 @@ struct RecipeCheckView: View {
 
     init(_ item: RecipeToCheck, recipes: [Recipe], onAdded: @escaping () -> Void, onFindAnother: @escaping () -> Void, onEdited: @escaping (Recipe) -> Void) {
         _model = State(initialValue: RecipeCheckModel(item, recipes: recipes))
+        waiting = item.waiting.count
         self.onAdded = onAdded
         self.onFindAnother = onFindAnother
         self.onEdited = onEdited
@@ -34,6 +37,7 @@ struct RecipeCheckView: View {
                 FlowLayout(spacing: DesignTokens.Spacing.sm) {
                     OriginPill(origin: model.origin)
                     TagPill(text: facts, fill: DesignTokens.Color.bgSurfaceSecondary)
+                    if waiting > 0 { TagPill(text: waiting == 1 ? String(localized: "1 more dish after this") : String(localized: "\(waiting) more dishes after this"), fill: DesignTokens.Color.accentSoft) }
                 }
                 header("Ingredients")
                 SwappableIngredients(rows: rows) { swapping = request(at: $0) } onUndo: { model.undo(at: $0) }

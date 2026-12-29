@@ -21,8 +21,11 @@ struct TonightTimelineView: View {
     @State private var now = Date()
     @State private var cookingSession: CookSession?
     @State private var isAskingAhead = false
+    /// Typed in the other language: asked about before searching.
+    @State private var askedInOther: String?
+    @Environment(LanguageSetting.self) private var language
 
-    private enum Route: Hashable { case search(String), check(RecipeToCheck) }
+    private enum Route: Hashable { case find(DishRequest), check(RecipeToCheck) }
 
     private struct PageToOpen: Identifiable {
         let id = UUID()
@@ -41,6 +44,17 @@ struct TonightTimelineView: View {
                             .foregroundStyle(DesignTokens.Color.textPrimary)
                             .accessibilityAddTraits(.isHeader)
                         Spacer()
+                        Button { language.use(language.current.other()) } label: {
+                            Text(verbatim: language.current.isChinese ? "English" : "中文")
+                                .tokenFont(.subheadline)
+                                .foregroundStyle(DesignTokens.Color.accentPrimary)
+                                .padding(.horizontal, DesignTokens.Spacing.md)
+                                .padding(.vertical, DesignTokens.Spacing.xs)
+                                .background(DesignTokens.Color.accentSoft, in: Capsule())
+                                .frame(minHeight: 44)
+                        }
+                        .accessibilityLabel(Text(verbatim: language.current.isChinese ? "Switch to English" : other.inOwnCharacters("切换到中文")))
+                        .accessibilityIdentifier("language")
                         Button("Kitchen", systemImage: "slider.horizontal.3") { isEditingKitchen = true }
                             .labelStyle(.iconOnly)
                             .font(.system(size: 18, weight: .semibold))
@@ -48,7 +62,7 @@ struct TonightTimelineView: View {
                             .frame(minWidth: 44, minHeight: 44)
                             .accessibilityLabel("Kitchen equipment")
                     }
-                    DishBox { path.append(.search($0)) } onLink: { open($0) }
+                    DishBox(isPlanned: !dishes.isEmpty && session?.status == .planned) { ask($0) } onLink: { open($0) }
                     if let session, !dishes.isEmpty {
                         Text("Tonight")
                             .tokenFont(.title2)
@@ -68,8 +82,8 @@ struct TonightTimelineView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Route.self) { route in
                 switch route {
-                case .search(let dish):
-                    if let finder { DishSearchView(query: dish, finder: finder) { path.append(.check($0)) } }
+                case .find(let request):
+                    FindDishesView(request, hunt: DishHunt(generator: generator)) { check($0) }.id(request)
                 case .check(let item): check(item)
                 }
             }
@@ -91,8 +105,25 @@ struct TonightTimelineView: View {
                 WorkingOverlay(title: title, message: message) { finder.cancel() }
             }
         }
-        .onAppear { if finder == nil { finder = DishFinder(generator: generator) } }
+        .onAppear {
+            if finder == nil { finder = DishFinder(generator: generator) }
+            // Asked just before the language changed: go on in the new one.
+            if let words = language.takeWaitingWords() { path = [.find(DishRequest(words: words))] }
+        }
+        .alert(
+            Self.switchTitle(to: language.current.other()), isPresented: Binding { askedInOther != nil } set: { if !$0 { askedInOther = nil } }, presenting: askedInOther
+        ) { words in
+            Button(other.isChinese ? other.inOwnCharacters("换成中文") : "Switch to English") { language.use(language.current.other(), thenFind: words) }
+            Button(other.isChinese ? "Keep English" : language.current.inOwnCharacters("继续用中文"), role: .cancel) {
+                language.keepsCurrent = true
+                path.append(.find(DishRequest(words: words)))
+            }
+        } message: { _ in
+            Text(verbatim: other.isChinese ? other.inOwnCharacters("按钮、食谱和购物清单都会一起变。") : "Buttons, recipes and shopping lists all change.")
+        }
     }
+
+    private var other: AppLanguage { language.current.other() }
 
     /// Nothing planned: a few recipes to tap. Figma: Screen/Cook (start).
     @ViewBuilder private var start: some View {
@@ -114,16 +145,39 @@ struct TonightTimelineView: View {
             .frame(maxWidth: .infinity)
     }
 
+    /// Always in the language that is offered, for someone who can't read the current one.
+    private static func switchTitle(to other: AppLanguage) -> Text {
+        Text(verbatim: other.isChinese ? other.inOwnCharacters("要把 CookFlow 换成中文吗？") : "Switch CookFlow to English?")
+    }
+
+    /// What the cook typed or said. Everything on screen should be in one language, so
+    /// typing in the other one asks first, until the cook says to keep this one.
+    private func ask(_ words: String) {
+        if !language.keepsCurrent, let typed = AppLanguage.typed(words), typed.isChinese != language.current.isChinese {
+            askedInOther = words
+        } else {
+            path.append(.find(DishRequest(words: words)))
+        }
+    }
+
+    /// Checks the first of these recipes, with the others waiting.
+    private func check(_ items: [RecipeToCheck]) {
+        guard var first = items.first else { return }
+        first.waiting = Array(items.dropFirst())
+        path = [.check(first)]
+    }
+
     private func check(_ item: RecipeToCheck) -> some View {
         RecipeCheckView(item, recipes: recipes) {
-            path = []
-            onAdded()
+            if item.waiting.isEmpty {
+                path = []
+                onAdded()
+            } else { check(item.waiting) }
         } onFindAnother: {
-            // Back to the search it came from, or a new one for the same dish.
-            path.removeLast()
-            if path.isEmpty { path.append(.search(item.draft.title)) }
+            let dish = item.query.isEmpty ? item.draft.title : item.query
+            path = [.find(DishRequest(words: dish, dishes: [dish], seen: item.seen.union([item.origin].compactMap(\.self)), waiting: item.waiting))]
         } onEdited: { recipe in
-            path[path.count - 1] = .check(RecipeToCheck(draft: RecipeDraft(recipe: recipe), recipeID: recipe.id, query: item.query))
+            path[path.count - 1] = .check(RecipeToCheck(draft: RecipeDraft(recipe: recipe), recipeID: recipe.id, query: item.query, waiting: item.waiting))
         }
         .id(item)
     }
@@ -170,7 +224,7 @@ struct TonightTimelineView: View {
             .padding(.top, DesignTokens.Spacing.sm)
             .onAppear { model.refreshServeTime(of: session, context: context) }
             .confirmationDialog(
-                "Did you do the ahead steps for \(undecided.map(\.dish).formatted(.list(type: .and)))?", isPresented: $isAskingAhead, titleVisibility: .visible
+                "Did you do the ahead steps for \(undecided.map(\.dish).formatted(.list(type: .and).locale(AppLanguage.current.locale)))?", isPresented: $isAskingAhead, titleVisibility: .visible
             ) {
                 Button("Yes, start cooking") { decideAndStart(.done, undecided, session: session, dishes: dishes) }
                 if !undecided.isEmpty, undecided.allSatisfy({ $0.quickMinutes != nil }) {
@@ -216,7 +270,7 @@ struct TimelineChart: View {
         VStack(alignment: .leading, spacing: DesignTokens.Spacing.md) {
             GeometryReader { geo in
                 ForEach(axis.ticks, id: \.self) { tick in
-                    Text(tick.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()))
+                    Text(tick.formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute().locale(AppLanguage.current.locale)))
                         .tokenFont(.caption)
                         .foregroundStyle(DesignTokens.Color.textTertiary)
                         .fixedSize()

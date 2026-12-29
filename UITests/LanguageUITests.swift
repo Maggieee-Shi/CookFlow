@@ -1,7 +1,7 @@
 import XCTest
 
-/// Plans and cooks in another language, to catch text that is missing or doesn't fit.
-/// German has the longest words. Others: TEST_RUNNER_LANGUAGES="ja,zh-Hans" xcodebuild test …
+/// Plans and cooks in Chinese, to catch text that is missing or doesn't fit.
+/// Traditional: TEST_RUNNER_LANGUAGES="zh-Hant" xcodebuild test …
 @MainActor
 final class LanguageUITests: XCTestCase {
     private struct Catalog: Decodable {
@@ -17,7 +17,7 @@ final class LanguageUITests: XCTestCase {
         continueAfterFailure = false
         let file = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../App/Localizable.xcstrings")
         let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: file))
-        for language in (ProcessInfo.processInfo.environment["LANGUAGES"] ?? "de").split(separator: ",").map(String.init) {
+        for language in (ProcessInfo.processInfo.environment["LANGUAGES"] ?? "zh-Hans").split(separator: ",").map(String.init) {
             try cook(in: language) { english in try language == "en" ? english : XCTUnwrap(catalog.strings[english]?.localizations?[language]?.stringUnit?.value, english) }
         }
     }
@@ -30,7 +30,7 @@ final class LanguageUITests: XCTestCase {
         keepScreenshot("1 \(language) shopping")
         tap(app.buttons[try text("Send %lld items to %@").replacing("%1$lld", with: "9").replacing("%lld", with: "9")
             .replacing("%2$@", with: text("Reminders")).replacing("%@", with: text("Reminders"))])
-        tap(app.buttons[try text("Next: choose when to eat")])
+        tap(app.buttons[try text("Start cooking")])
         XCTAssertTrue(app.staticTexts[try text("When do you want to eat?")].waitForExistence(timeout: 5))
         keepScreenshot("2 \(language) when to eat")
         tap(app.buttons[try text("Start cooking now")])

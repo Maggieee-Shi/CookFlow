@@ -14,10 +14,11 @@ final class PlanToCookUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-uiTestingSamples"]
         app.launch()
 
-        // Shopping: nothing ticked, so nothing to send.
+        // Shopping: nothing ticked, so cooking is next.
         tap(app.tabBars.buttons["Plan"])
         XCTAssertTrue(app.staticTexts["Tick what you need to buy"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.buttons["Send to Reminders"].isEnabled)
+        XCTAssertTrue(app.buttons["Start cooking"].exists)
+        XCTAssertFalse(button(beginning: "Send ").exists)
         keepScreenshot("1 shopping total")
         tap(app.buttons["Select all"])
         let send = button(beginning: "Send ")
@@ -26,7 +27,8 @@ final class PlanToCookUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Clear"].exists)
         keepScreenshot("2 shopping by dish")
         tap(send)
-        tap(app.buttons["Next: choose when to eat"])
+        tap(app.buttons["Start cooking"])
+        XCTAssertTrue(app.staticTexts["Anything else to add?"].waitForExistence(timeout: 5))
 
         // When to eat: ASAP first, then a time with a reminder.
         XCTAssertTrue(app.staticTexts["When do you want to eat?"].waitForExistence(timeout: 5))

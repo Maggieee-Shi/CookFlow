@@ -49,7 +49,7 @@ struct WhenToEatCard: View {
     private var dinnerLabel: String {
         guard isTomorrow, let target = session.targetServeAt else { return String(localized: "Dinner time") }
         return Calendar.current.isDateInTomorrow(target) ? String(localized: "Dinner time, tomorrow")
-            : String(localized: "Dinner time, \(target.formatted(.dateTime.weekday(.wide)))")
+            : String(localized: "Dinner time, \(target.formatted(.dateTime.weekday(.wide).locale(AppLanguage.current.locale)))")
     }
 
     private var tooSoon: some View {

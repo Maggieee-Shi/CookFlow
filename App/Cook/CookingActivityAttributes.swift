@@ -48,4 +48,8 @@ struct CookingActivityAttributes: ActivityAttributes {
 
     /// The cook session this activity follows.
     var sessionID: UUID
+    /// The language the app is shown in, which the widget can't look up itself.
+    var language = "en"
+
+    var locale: Locale { Locale(identifier: "\(language)_\(Locale.current.region?.identifier ?? "US")") }
 }

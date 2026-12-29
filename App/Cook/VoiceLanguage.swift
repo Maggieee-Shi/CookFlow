@@ -1,3 +1,4 @@
+import CookFlowCore
 import Foundation
 import NaturalLanguage
 
@@ -15,8 +16,8 @@ enum VoiceLanguage: String, CaseIterable, Sendable {
     case italian = "it"
     case portuguese = "pt"
 
-    /// The language the app is shown in: the iPhone's, or the one chosen for CookFlow in Settings.
-    static let current = VoiceLanguage(localization: Bundle.main.preferredLocalizations.first ?? "en")
+    /// The language the app is shown in.
+    static var current: VoiceLanguage { VoiceLanguage(localization: AppLanguage.current.rawValue) }
 
     init(localization: String) {
         self = Self.allCases.first { localization == $0.rawValue || localization.hasPrefix($0.rawValue + "-") } ?? .english

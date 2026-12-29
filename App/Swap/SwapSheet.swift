@@ -101,7 +101,7 @@ struct SwapSheet: View {
                 Text(swap.text(scale: request.scale)).tokenFont(.headline).foregroundStyle(DesignTokens.Color.textPrimary)
                 if !swap.effect.isEmpty { Text(swap.effect).tokenFont(.footnote).foregroundStyle(DesignTokens.Color.textSecondary) }
                 if !allergens.isEmpty {
-                    Text("Adds \(allergens.formatted(.list(type: .and)))").tokenFont(.footnote).foregroundStyle(DesignTokens.Color.accentPrimary)
+                    Text("Adds \(allergens.formatted(.list(type: .and).locale(AppLanguage.current.locale)))").tokenFont(.footnote).foregroundStyle(DesignTokens.Color.accentPrimary)
                 }
                 if swap.isAI {
                     Text("Suggested by AI, not checked. Look out for allergies.").tokenFont(.footnote).foregroundStyle(DesignTokens.Color.accentPrimary)
